@@ -481,7 +481,7 @@ async function enterTable(role,code,name){
     await r.presence({code,name,host:true,want:null,act:null,st:{lobby:NET.lobby,g:null}}).catch(()=>{});
   } else {
     await r.presence({code,name,host:null,want:null,act:null,st:null}).catch(()=>{});
-    setTimeout(()=>{ if(NET&&NET.role==='guest'&&!NET.found){ menuView='notfound'; renderMenu(); } },9000);
+    setTimeout(()=>{ if(NET&&NET.role==='guest'&&!NET.found){ menuView='notfound'; renderMenu(); } },20000);
   }
   NET.unsub=r.onPeers(ch=>{ if(!NET||NET.r!==r) return; role==='host'?hostPeers(ch.peers):guestPeers(ch.peers); });
   menuView='lobby'; renderMenu(); render();
@@ -559,6 +559,15 @@ function startOnline(){
 
 
 /* ================= transport: phone-to-phone (PeerJS) ================= */
+// TURN relay (Metered.ca) so phones behind carrier NAT can reach each other.
+// PeerJS's built-in relay hosts no longer exist, so without this most mobile joins fail.
+const ICE_SERVERS=[
+  {urls:'stun:stun.relay.metered.ca:80'},
+  {urls:'stun:stun.l.google.com:19302'},
+  {urls:['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp','turn:global.relay.metered.ca:443','turns:global.relay.metered.ca:443?transport=tcp'],
+   username:'cb47cc769e992978f23c51b0',credential:'2jN6cTeGU+GqNYI6'}
+];
+const PEER_OPTS={config:{iceServers:ICE_SERVERS,sdpSemantics:'unified-plan'}};
 function peerRoom(){
   return { join:(name,role)=>new Promise((res,rej)=>{
     const hostId='tdomino-'+name, subs=[]; let own={}, opened=false;
@@ -568,7 +577,7 @@ function peerRoom(){
     const merge=patch=>{ for(const k in patch){ if(patch[k]===null) delete own[k]; else own[k]=patch[k]; } };
     let peer;
     if(role==='host'){
-      peer=new Peer(hostId);
+      peer=new Peer(hostId,PEER_OPTS);
       const conns=new Map();
       peersList=()=>[{peer:hostId,isMe:true,sameTab:true,kind:'viewer',presence:own},
         ...[...conns.entries()].filter(([,c])=>c.open).map(([pid,c])=>({peer:pid,isMe:false,sameTab:false,kind:'viewer',presence:c.presence}))];
@@ -581,7 +590,7 @@ function peerRoom(){
         conn.on('error',()=>{});
       });
     } else {
-      peer=new Peer();
+      peer=new Peer(PEER_OPTS);
       let conn=null, hostP=null, myId=null;
       peersList=()=>[{peer:myId,isMe:true,sameTab:true,kind:'viewer',presence:own},...(hostP?[{peer:hostId,isMe:false,sameTab:false,kind:'viewer',presence:hostP}]:[])];
       api.presence=async patch=>{ merge(patch); if(conn&&conn.open) try{ conn.send({t:'p',p:own}); }catch(e){} };
