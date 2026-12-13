@@ -376,13 +376,19 @@ function renderBoard(){
   if(!G||!G.line.length){ b.innerHTML=`<div class="empty">${G&&G.phase==='play'?`${nmH(G.turn)} to open${G.useSixSix?' with the 6/6':''}`:''}</div>`; return; }
   const cs=getComputedStyle(b);
   const W=Math.max(140,b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2),H=Math.max(100,b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2);
+  // Portrait (phones): the chain runs vertically — opening tile in the middle, one end growing down,
+  // the other up, corners at the top and bottom edges. Landscape: the same layout turned on its side.
+  boardVertical=H>=W;
+  const along=boardVertical?H:W, across=boardVertical?W:H;
   let u,lay,Wn;
-  for(u of [30,28,26,24,22,20,18,16,14]){ Wn=Math.max(4,Math.floor(W/u)); lay=snakeLayout(Wn); if(lay.h*u<=H) break; }
-  let s=`<div class="bgrid" style="width:${Wn*u}px;height:${lay.h*u}px">`;
+  for(u of [30,28,26,24,22,20,18,16,14]){ Wn=Math.max(4,Math.floor(along/u)); lay=snakeLayout(Wn); if(lay.h*u<=across) break; }
+  let s=boardVertical?`<div class="bgrid" style="width:${lay.h*u}px;height:${Wn*u}px">`:`<div class="bgrid" style="width:${Wn*u}px;height:${lay.h*u}px">`;
   for(const it of lay.items){
-    const st=`left:${it.x*u}px;top:${(it.y-lay.minY)*u}px;width:${it.w*u}px;height:${it.h*u}px`;
+    const st=boardVertical
+      ?`left:${(it.y-lay.minY)*u}px;top:${it.x*u}px;width:${it.h*u}px;height:${it.w*u}px`
+      :`left:${it.x*u}px;top:${(it.y-lay.minY)*u}px;width:${it.w*u}px;height:${it.h*u}px`;
     if(it.chip!==undefined) s+=`<span class="end" style="${st}" title="Open end">${it.chip}</span>`;
-    else s+=`<span class="bt${it.k===G.lastIdx?' last':''}" style="${st}">${tileSVG(it.a,it.b,it.v,u)}</span>`;
+    else s+=`<span class="bt${it.k===G.lastIdx?' last':''}" style="${st}">${tileSVG(it.a,it.b,boardVertical?!it.v:it.v,u)}</span>`;
   }
   b.innerHTML=s+'</div>';
 }
@@ -404,6 +410,7 @@ function tickTimer(){
   el.textContent=`⏱ ${left}s`; el.className=left<=10?'urgent':'';
 }
 setInterval(tickTimer,500);
+let boardVertical=false;   // set by renderBoard: true when the chain runs top-to-bottom (portrait)
 let animPrev={len:0,round:0,turn:null},handSrc=null;
 function animatePlay(p,slam){
   const dest=document.querySelector('#board .last'); if(!dest) return;
@@ -470,7 +477,7 @@ function startDrag(e,bt,i){
     const dy=ev.clientY-d.y0, br=$('board').getBoundingClientRect(), overBoard=ev.clientY<br.bottom&&ev.clientY>br.top-40;
     const s0=d.samples[0], s1=d.samples[d.samples.length-1], speed=Math.hypot(s1[1]-s0[1],s1[2]-s0[2])/Math.max(1,s1[0]-s0[0]);
     if(ev.type==='pointercancel'||pending||G.phase!=='play'||G.turn!==me||(dy>-60&&!overBoard)){ bt.classList.remove('drag'); bt.style.transform=d.base; return; } // not a throw: snap back
-    const side=d.moves.length===1?d.moves[0].side:(ev.clientX<br.left+br.width/2?'L':'R');
+    const side=d.moves.length===1?d.moves[0].side:(boardVertical?(ev.clientY<br.top+br.height/2?'L':'R'):(ev.clientX<br.left+br.width/2?'L':'R'));
     const t=G.hands[me][d.i]; if(!t) return;
     handSrc=bt.getBoundingClientRect(); pendingTile=tkey(t); bt.style.opacity='0'; selKey=null;
     myAct({k:'play',t,side,slam:speed>1.4});
@@ -512,7 +519,7 @@ function render(){
         msg=selIdx<0?'Your turn — tap a highlighted tile.':'Tap again to play, or pick a side.';
         if(selIdx>=0) myMoves.filter(m=>m.i===selIdx).forEach(m=>{
           const bt=document.createElement('button'); bt.className='btn';
-          bt.textContent=!G.line.length?'Play':(m.side==='L'?`◀ Play on ${G.L}`:`Play on ${G.R} ▶`);
+          bt.textContent=!G.line.length?'Play':(m.side==='L'?`${boardVertical?'▲':'◀'} Play on ${G.L}`:`Play on ${G.R} ${boardVertical?'▼':'▶'}`);
           bt.onclick=()=>myAct({k:'play',t:hand[selIdx],side:m.side}); ac.appendChild(bt);
         });
       } else msg=isTeam()?`You can't play — ${esc(G.names[(me+3)%4])} will give you a tile.`:`You can't play — passing.`;
