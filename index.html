@@ -27,34 +27,38 @@ header{display:flex;align-items:center;justify-content:space-between;padding:3px
 .mid-h{text-align:center;font-size:12px;color:var(--muted)}
 .mid-h b{color:var(--ink);font-size:14px}
 .iconbtn{background:rgba(255,255,255,.12);border:0;color:var(--ink);border-radius:8px;padding:5px 9px;font-size:13px;cursor:pointer}
-#table{flex:1;display:grid;grid-template-columns:56px 1fr 56px;grid-template-rows:auto 1fr;min-height:0;padding:3px;position:relative}
+#table{flex:1;position:relative;min-height:0}
+#hud{position:absolute;left:0;right:0;bottom:2px;display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none;z-index:4}
+#hud #actions{pointer-events:auto}
 #toast{position:absolute;left:50%;transform:translateX(-50%) translateY(-8px);background:rgba(0,0,0,.75);color:var(--ink);padding:6px 14px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:6;white-space:nowrap;border:1.5px solid rgba(255,255,255,.3)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #toast.us{border-color:var(--us)} #toast.them{border-color:var(--them)}
-#timer{text-align:center;font-size:12px;color:var(--muted);min-height:14px;margin-top:-4px}
+#timer{text-align:center;font-size:12px;color:var(--muted);text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#timer:empty{display:none}
 #timer.urgent{color:var(--them);font-weight:700}
-.seat{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;border-radius:10px;padding:4px;transition:box-shadow .2s,background .2s}
+.seat{position:absolute;z-index:3;display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;border-radius:10px;padding:2px 4px;pointer-events:none;transition:box-shadow .2s,background .2s}
 .seat .nm{font-weight:700}
 .seat.t0 .nm{color:var(--us)} .seat.t1 .nm{color:var(--them)}
-.seat.active{background:rgba(255,255,255,.12);box-shadow:0 0 0 2px rgba(255,255,255,.55)}
-#s2{grid-column:1/4;flex-direction:row;padding:4px 6px;gap:10px}
-#s1,#s3{flex-direction:column;align-self:center}
-.back{position:absolute;border-radius:4px;background:linear-gradient(135deg,#f6eed8,#d9cba6);border:1px solid #8a7d5e;box-shadow:0 1px 2px rgba(0,0,0,.35)}
-.back::after{content:"";position:absolute;inset:0;margin:auto;width:5px;height:5px;border-radius:50%;background:#8a7d5e}
-.fan{position:relative;transition:transform .3s;z-index:2}
-.f2{width:170px;height:48px;transform-origin:50% 0}
-.f1,.f3{width:50px;height:160px}
-.f1{transform-origin:100% 50%} .f3{transform-origin:0 50%}
-.seat .nm{transition:font-size .3s;position:relative;z-index:5;background:rgba(0,0,0,.45);padding:1px 7px;border-radius:8px}
-.seat .cnt{position:relative;z-index:5;background:rgba(0,0,0,.45);padding:0 6px;border-radius:8px}
-.seat .tag{position:relative;z-index:5}
-.seat.active .nm{font-size:15px}
-.seat.active .fan{animation:bob 1.1s ease-in-out infinite}
+.seat.active{background:rgba(0,0,0,.35);box-shadow:0 0 0 2px rgba(255,255,255,.55)}
+#s2{top:2px;left:50%;transform:translateX(-50%);flex-direction:row;gap:8px}
+#s3{left:2px;top:50%;transform:translateY(-50%);flex-direction:column}
+#s1{right:2px;top:50%;transform:translateY(-50%);flex-direction:column}
+#s3 .nm{writing-mode:vertical-rl;transform:rotate(180deg)} #s1 .nm{writing-mode:vertical-rl}
+.back{position:relative;border-radius:3px;background:linear-gradient(135deg,#f6eed8,#d9cba6);border:1px solid #8a7d5e;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.back::after{content:"";position:absolute;inset:0;margin:auto;width:4px;height:4px;border-radius:50%;background:#8a7d5e}
+.stack{display:flex;gap:2px;transition:transform .3s}
+.stack.h{flex-direction:row} .stack.v{flex-direction:column}
+.stack.h .back{width:12px;height:22px} .stack.v .back{width:22px;height:12px}
+.seat .nm{transition:font-size .3s;position:relative;z-index:5;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:8px}
+.seat .cnt{position:relative;z-index:5;background:rgba(0,0,0,.45);padding:0 5px;border-radius:8px}
+.seat .tag{position:relative;z-index:5;font-size:9px}
+.seat.active .nm{font-size:13px}
+.seat.active .stack{animation:bob 1.1s ease-in-out infinite}
 .seat.active .back{box-shadow:0 0 7px 1px rgba(255,255,255,.75)}
-@keyframes bob{0%,100%{transform:scale(1.28)}50%{transform:scale(1.36)}}
+@keyframes bob{0%,100%{transform:scale(1.06)}50%{transform:scale(1.14)}}
 .cnt{font-size:11px;color:var(--muted)}
 .tag{font-size:10px;padding:1px 5px;border-radius:6px;background:#00000055;white-space:nowrap}
-#board{grid-column:2;overflow:auto;padding:6px;display:flex;flex-direction:column;border-radius:14px;background:rgba(0,0,0,.12)}
+#board{position:absolute;inset:0;overflow:auto;padding:34px 34px 62px;display:flex;flex-direction:column;background:rgba(0,0,0,.12)}
 .bgrid{position:relative;margin:auto;flex:none}
 .bgrid .bt,.bgrid .end{position:absolute;box-sizing:border-box}
 .bgrid .bt{padding:1.5px}
@@ -63,11 +67,11 @@ header{display:flex;align-items:center;justify-content:space-between;padding:3px
 .fly{position:fixed;z-index:9;pointer-events:none;box-sizing:border-box;padding:1.5px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
 .fly svg.t{width:100%;height:100%}
 .end{border:1.5px dashed rgba(255,255,255,.5);min-width:26px;text-align:center;font-size:11px;font-weight:700;padding:2px 6px;border-radius:8px;background:rgba(255,255,255,.18)}
-.empty{color:var(--muted);font-size:14px;text-align:center}
+.empty{color:var(--muted);font-size:14px;text-align:center;margin:auto}
 svg.t{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .last svg.t{filter:drop-shadow(0 0 4px #fff)}
-#status{padding:3px 12px;font-size:13px;text-align:center;min-height:22px}
-#actions{display:flex;justify-content:center;gap:8px;min-height:34px;padding:0 8px}
+#status{padding:2px 12px;font-size:13px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#actions{display:flex;justify-content:center;gap:8px;padding:0 8px}
 .btn{border:0;border-radius:10px;padding:9px 16px;font-weight:700;font-size:15px;cursor:pointer;background:var(--us);color:#2a2000}
 .btn.alt{background:rgba(255,255,255,.18);color:var(--ink)}
 #hand{position:relative;height:calc(122px + env(safe-area-inset-bottom));background:rgba(0,0,0,.25);overflow:hidden}
@@ -83,7 +87,7 @@ svg.t{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .ht.sel{box-shadow:0 0 0 3px #fff;z-index:50}
 .ht.new{animation:pulse 1.2s ease 3}
 @keyframes pulse{50%{box-shadow:0 0 0 4px #7fe3b0}}
-#log{font-size:11px;color:var(--muted);padding:2px 12px 4px;text-align:center;min-height:16px}
+#log{font-size:11px;color:var(--muted);padding:1px 12px 2px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:14px;z-index:10}
 .modal.show{display:flex}
 .card{background:#163c30;border:1px solid #2c6b55;border-radius:16px;max-width:520px;width:100%;max-height:90dvh;overflow:auto;padding:16px}
@@ -116,16 +120,13 @@ input.txt{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2c6b
     <div class="score them"><span class="lab">Them</span><span class="num" id="scThem">0</span><span class="badge" id="opThem">closed</span></div>
   </header>
   <div id="table">
+    <div id="board"></div>
     <div class="seat t0" id="s2"></div>
     <div class="seat t1" id="s3"></div>
-    <div id="board"></div>
     <div class="seat t1" id="s1"></div>
     <div id="toast"></div>
+    <div id="hud"><div id="status"></div><div id="timer"></div><div id="actions"></div><div id="log"></div></div>
   </div>
-  <div id="status"></div>
-  <div id="timer"></div>
-  <div id="actions"></div>
-  <div id="log"></div>
   <div id="hand"></div>
 </div>
 
@@ -324,6 +325,8 @@ function myAct(a){
 
 /* ================= rendering ================= */
 function seatAt(d){return (me+d)%4;}
+/* Opponents' hands: straight compact stacks of tile backs along the edges (only your own hand is fanned). */
+function stackHTML(d,n){ let h=''; for(let i=0;i<n;i++) h+='<div class="back"></div>'; return `<div class="stack ${d===2?'h':'v'}">${h}</div>`; }
 function fanHTML(d,n){
   const L=32,S=16,len=d===2?160:140, sp=n>1?Math.min(S+4,(len-S)/(n-1)):0, half=(n-1)/2||1, ang=Math.min(20,n*3);
   let h='';
@@ -371,7 +374,8 @@ function snakeLayout(Wn){
 function renderBoard(){
   const b=$('board');
   if(!G||!G.line.length){ b.innerHTML=`<div class="empty">${G&&G.phase==='play'?`${nmH(G.turn)} to open${G.useSixSix?' with the 6/6':''}`:''}</div>`; return; }
-  const W=Math.max(140,b.clientWidth-12),H=Math.max(100,b.clientHeight-12);
+  const cs=getComputedStyle(b);
+  const W=Math.max(140,b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2),H=Math.max(100,b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2);
   let u,lay,Wn;
   for(u of [30,28,26,24,22,20,18,16,14]){ Wn=Math.max(4,Math.floor(W/u)); lay=snakeLayout(Wn); if(lay.h*u<=H) break; }
   let s=`<div class="bgrid" style="width:${Wn*u}px;height:${lay.h*u}px">`;
@@ -388,7 +392,7 @@ const TURN_MS=60000; // online: a human gets 60s per move before it is played fo
 let lastToast=null,toastT=null,turnStart=0;
 function showToast(txt,cls){
   const el=$('toast'); if(!el) return;
-  el.textContent=txt; el.className=cls||''; el.style.top=($('board').offsetTop+8)+'px';
+  el.textContent=txt; el.className=cls||''; el.style.top=($('board').offsetTop+38)+'px';
   clearTimeout(toastT); void el.offsetWidth; el.classList.add('show');
   toastT=setTimeout(()=>el.classList.remove('show'),1500);
 }
@@ -482,7 +486,7 @@ function render(){
     const active=(G.phase==='play'&&G.turn===p)||(G.phase==='give'&&G.giver===p);
     el.classList.toggle('active',active);
     const bot=NET&&G.ctrl[p]==='b'?' 🤖':'';
-    el.innerHTML=`<span class="nm">${esc(G.names[p])}${bot}</span>${fanHTML(d,n)}<span class="cnt">${n}</span>${G.flags[p]?`<span class="tag">${G.flags[p]}</span>`:''}`;
+    el.innerHTML=`<span class="nm">${esc(G.names[p])}${bot}</span>${stackHTML(d,n)}<span class="cnt">${n}</span>${G.flags[p]?`<span class="tag">${G.flags[p]}</span>`:''}`;
   }
   renderBoard();
   if(G.round===animPrev.round&&G.line.length===animPrev.len+1&&animPrev.turn!==null) animatePlay(animPrev.turn,!!G.slam);
