@@ -23,7 +23,12 @@ header{display:flex;align-items:center;justify-content:space-between;padding:8px
 .mid-h{text-align:center;font-size:12px;color:var(--muted)}
 .mid-h b{color:var(--ink);font-size:14px}
 .iconbtn{background:rgba(255,255,255,.12);border:0;color:var(--ink);border-radius:8px;padding:5px 9px;font-size:13px;cursor:pointer}
-#table{flex:1;display:grid;grid-template-columns:72px 1fr 72px;grid-template-rows:auto 1fr;min-height:0;padding:4px}
+#table{flex:1;display:grid;grid-template-columns:72px 1fr 72px;grid-template-rows:auto 1fr;min-height:0;padding:4px;position:relative}
+#toast{position:absolute;left:50%;transform:translateX(-50%) translateY(-8px);background:rgba(0,0,0,.75);color:var(--ink);padding:6px 14px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:6;white-space:nowrap;border:1.5px solid rgba(255,255,255,.3)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.us{border-color:var(--us)} #toast.them{border-color:var(--them)}
+#timer{text-align:center;font-size:12px;color:var(--muted);min-height:14px;margin-top:-4px}
+#timer.urgent{color:var(--them);font-weight:700}
 .seat{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;border-radius:10px;padding:4px;transition:box-shadow .2s,background .2s}
 .seat .nm{font-weight:700}
 .seat.t0 .nm{color:var(--us)} .seat.t1 .nm{color:var(--them)}
@@ -46,12 +51,13 @@ header{display:flex;align-items:center;justify-content:space-between;padding:8px
 .cnt{font-size:11px;color:var(--muted)}
 .tag{font-size:10px;padding:1px 5px;border-radius:6px;background:#00000055;white-space:nowrap}
 #board{grid-column:2;overflow:auto;padding:6px;display:flex;flex-direction:column;border-radius:14px;background:rgba(0,0,0,.12)}
-.bwrap{margin:auto 0;display:flex;flex-direction:column;gap:8px}
-.turn{margin-bottom:-12px!important}
-.brow{display:flex;align-items:center;gap:4px;width:100%}
-.brow.rev{flex-direction:row-reverse}
-.brow.one{justify-content:center}
-.turn{flex:none;align-self:flex-end;margin-bottom:-14px}
+.bgrid{position:relative;margin:auto;flex:none}
+.bgrid .bt,.bgrid .end{position:absolute;box-sizing:border-box}
+.bgrid .bt{padding:1.5px}
+.bgrid .bt svg.t{width:100%;height:100%}
+.bgrid .end{display:flex;align-items:center;justify-content:center;padding:0;min-width:0;border-radius:6px}
+.fly{position:fixed;z-index:9;pointer-events:none;box-sizing:border-box;padding:1.5px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+.fly svg.t{width:100%;height:100%}
 .end{border:1.5px dashed rgba(255,255,255,.5);min-width:26px;text-align:center;font-size:11px;font-weight:700;padding:2px 6px;border-radius:8px;background:rgba(255,255,255,.18)}
 .empty{color:var(--muted);font-size:14px;text-align:center}
 svg.t{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
@@ -61,7 +67,13 @@ svg.t{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .btn{border:0;border-radius:10px;padding:9px 16px;font-weight:700;font-size:15px;cursor:pointer;background:var(--us);color:#2a2000}
 .btn.alt{background:rgba(255,255,255,.18);color:var(--ink)}
 #hand{position:relative;height:calc(168px + env(safe-area-inset-bottom));background:rgba(0,0,0,.25);overflow:hidden}
-.ht{position:absolute;bottom:calc(36px + env(safe-area-inset-bottom));border:0;background:none;padding:0;border-radius:7px;cursor:pointer;transform-origin:50% 100%;transition:transform .2s,opacity .15s,left .2s}
+.ht{position:absolute;bottom:calc(36px + env(safe-area-inset-bottom));border:0;background:none;padding:0;border-radius:7px;cursor:grab;transform-origin:50% 100%;transition:transform .2s,opacity .15s,left .2s;touch-action:none;user-select:none;-webkit-user-select:none}
+.ht.drag{transition:none;z-index:60;cursor:grabbing}
+.slam-tile{animation:slamIn .34s cubic-bezier(.2,1.5,.4,1)}
+@keyframes slamIn{0%{transform:scale(1.4)}55%{transform:scale(.93)}100%{transform:none}}
+#board.shake{animation:shake .38s}
+@keyframes shake{0%,100%{transform:none}15%{transform:translate(-4px,3px)}35%{transform:translate(4px,-3px)}55%{transform:translate(-3px,2px)}75%{transform:translate(2px,-1px)}}
+.dust{position:fixed;z-index:8;pointer-events:none;border-radius:50%;background:rgba(236,226,196,.9)}
 .ht.dim{filter:brightness(.55) saturate(.6)}
 .ht.ok{box-shadow:0 0 0 2px rgba(242,193,78,.7)}
 .ht.sel{box-shadow:0 0 0 3px #fff;z-index:50}
@@ -104,8 +116,10 @@ input.txt{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2c6b
     <div class="seat t1" id="s3"></div>
     <div id="board"></div>
     <div class="seat t1" id="s1"></div>
+    <div id="toast"></div>
   </div>
   <div id="status"></div>
+  <div id="timer"></div>
   <div id="actions"></div>
   <div id="log"></div>
   <div id="hand"></div>
@@ -172,7 +186,7 @@ function startRound(){
   if(!G.replay) G.round++;
   const set=[];for(let a=0;a<=6;a++)for(let b=a;b<=6;b++)set.push([a,b]);
   shuffle(set); G.hands=[0,1,2,3].map(p=>sortHand(set.slice(p*7,p*7+7)));
-  Object.assign(G,{line:[],L:null,R:null,passes:0,lastIdx:null,flags:['','','',''],result:null,recv:null,giver:null,receiver:null});
+  Object.assign(G,{line:[],L:null,R:null,anchor:0,passes:0,lastIdx:null,flags:['','','',''],result:null,recv:null,giver:null,receiver:null});
   if(isTeam()) for(let p=0;p<4;p++) for(let n=0;n<=6;n++){
     const c=G.hands[p].filter(t=>has(t,n)).length;
     if(c>=5){ G.phase='declare'; G.result={p,n,c}; addLog(`${G.names[p]} declared ${c} tiles with ${n} — reshuffle.`); commit(); return; }
@@ -189,15 +203,17 @@ function legal(p){
   h.forEach((t,i)=>{ if(has(t,G.L)) m.push({i,side:'L'}); if(has(t,G.R)&&G.L!==G.R) m.push({i,side:'R'}); });
   return m;
 }
-function doPlay(p,i,side){
-  const t=G.hands[p].splice(i,1)[0];
-  if(!G.line.length){G.line.push([t[0],t[1]]);G.lastIdx=0;}
-  else if(side==='L'){G.line.unshift(t[1]===G.L?[t[0],t[1]]:[t[1],t[0]]);G.lastIdx=0;}
+function doPlay(p,i,side,slam){
+  const t=G.hands[p].splice(i,1)[0]; G.slam=!!slam;
+  if(!G.line.length){G.line.push([t[0],t[1]]);G.lastIdx=0;G.anchor=0;}
+  else if(side==='L'){G.line.unshift(t[1]===G.L?[t[0],t[1]]:[t[1],t[0]]);G.lastIdx=0;G.anchor=(G.anchor||0)+1;}
   else {G.line.push(t[0]===G.R?[t[0],t[1]]:[t[1],t[0]]);G.lastIdx=G.line.length-1;}
   G.L=G.line[0][0]; G.R=G.line[G.line.length-1][1];
   G.passes=0; G.flags[p]=''; if(G.recv&&G.recv.seat===p) G.recv=null;
   addLog(`${G.names[p]} played ${t[0]}/${t[1]}.`);
   if(!G.hands[p].length){ endRound({type:'domino',winner:p}); return; }
+  // Deadlock: both ends show the same number and all seven tiles with it are down — nobody can ever play.
+  if(G.L===G.R&&G.line.filter(x=>has(x,G.L)).length>=7){ addLog(`All seven ${G.L}s are on the board — locked.`); endRound({type:'locked'}); return; }
   G.turn=(p+1)%4; commit();
 }
 function handlePass(p){
@@ -272,8 +288,13 @@ function schedule(){
     const p=G.turn, mv=legal(p);
     if(G.ctrl[p]==='b'||!mv.length) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='play') return;
       const m=legal(p); if(!m.length) handlePass(p); else { const c=aiPlay(p,m); doPlay(p,c.i,c.side); } }, delay());
-  } else if(G.phase==='give'&&G.ctrl[G.giver]==='b'){
-    setTimeout(()=>{ if(G.seq!==seq||G.phase!=='give') return; doGive(G.giver,G.receiver,aiGive(G.giver)); }, delay());
+    else if(NET) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='play') return;   // AFK: after 60s the move is made for them
+      const m=legal(p); if(!m.length){ handlePass(p); return; }
+      const c=aiPlay(p,m); addLog(`${G.names[p]} ran out of time — played automatically.`); doPlay(p,c.i,c.side); }, TURN_MS);
+  } else if(G.phase==='give'){
+    if(G.ctrl[G.giver]==='b') setTimeout(()=>{ if(G.seq!==seq||G.phase!=='give') return; doGive(G.giver,G.receiver,aiGive(G.giver)); }, delay());
+    else if(NET) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='give') return;
+      addLog(`${G.names[G.giver]} ran out of time — a tile was given automatically.`); doGive(G.giver,G.receiver,aiGive(G.giver)); }, TURN_MS);
   }
 }
 /* ---- actions (from this screen or from a remote player) ---- */
@@ -283,7 +304,7 @@ function applyAct(seat,a){
   if(a.k==='next'){ advance(); return; }
   if(!validTile(a.t)) return;
   const i=G.hands[seat].findIndex(t=>t[0]===a.t[0]&&t[1]===a.t[1]); if(i<0) return;
-  if(a.k==='play'){ if(G.phase!=='play'||G.turn!==seat) return; if(!legal(seat).some(m=>m.i===i&&m.side===a.side)) return; doPlay(seat,i,a.side); }
+  if(a.k==='play'){ if(G.phase!=='play'||G.turn!==seat) return; if(!legal(seat).some(m=>m.i===i&&m.side===a.side)) return; doPlay(seat,i,a.side,a.slam===true); }
   else if(a.k==='give'){ if(G.phase!=='give'||G.giver!==seat) return; doGive(seat,G.receiver,i); }
 }
 function myAct(a){
@@ -309,34 +330,141 @@ function fanHTML(d,n){
   }
   return `<div class="fan f${d}">${h}</div>`;
 }
-const TURN_SVG=(dir)=>`<svg class="turn" width="18" height="34" viewBox="0 0 18 34"><path d="M${dir==='r'?3:15} 4 Q${dir==='r'?15:3} 4 ${dir==='r'?15:3} 16 L${dir==='r'?15:3} 26" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2.2" stroke-linecap="round"/><path d="M${dir==='r'?10:-2} 22 L${dir==='r'?15:3} 30 L${dir==='r'?20:8} 22" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/* Board layout: the line snakes across a grid of half-tile units. The opening tile sits in the
+   middle row; the right end grows rightwards and turns 90° downwards at the edge, the left end
+   grows leftwards and turns 90° upwards. Corner tiles are laid vertically, like on a real table. */
+function snakeLayout(Wn){
+  const line=G.line,n=line.length,items=[],isD=t=>t[0]===t[1];
+  let A=Number.isInteger(G.anchor)?G.anchor:Math.floor(n/2); A=Math.min(Math.max(A,0),n-1);
+  const a0=line[A],d0=isD(a0),c0=Math.max(0,Math.floor(Wn/2)-(d0?0:1));
+  items.push({x:c0,y:d0?-0.5:0,w:d0?1:2,h:d0?2:1,a:a0[0],b:a0[1],v:d0,k:A});
+  const walk=side=>{
+    const R=side==='R'; let dir=R?1:-1,vy=R?1:-1,by=0,x=R?c0+(d0?1:2):c0-1,afterCorner=false; // by = top of the current row
+    const ks=[]; if(R){for(let k=A+1;k<n;k++)ks.push(k);} else {for(let k=A-1;k>=0;k--)ks.push(k);}
+    for(const k of ks){
+      const t=line[k],d=isD(t),w=d?1:2,back=R?t[0]:t[1],fwd=R?t[1]:t[0];
+      const fits=dir>0?x+w-1<=Wn-2:x-w+1>=1;           // keep the outer column free for the corner
+      if(!fits){                                          // 90° corner: this tile goes vertical
+        const cx=Math.min(Math.max(x,0),Wn-1);
+        items.push({x:cx,y:vy>0?by:by-1,w:1,h:2,a:vy>0?back:fwd,b:vy>0?fwd:back,v:true,k});
+        by+=2*vy; dir=-dir; x=cx; afterCorner=true; continue; // next tile hangs off the corner on the new row
+      }
+      if(d&&afterCorner){                                 // a double straight after a corner continues the vertical run
+        items.push({x,y:vy>0?by:by-1,w:1,h:2,a:t[0],b:t[1],v:true,k}); by+=2*vy; continue;
+      }
+      if(d){ items.push({x,y:by-0.5,w:1,h:2,a:t[0],b:t[1],v:true,k}); x+=dir; }   // doubles sit centred on the row
+      else { items.push({x:dir>0?x:x-1,y:by,w:2,h:1,a:dir>0?back:fwd,b:dir>0?fwd:back,v:false,k}); x+=2*dir; }
+      afterCorner=false;
+    }
+    items.push({chip:R?G.R:G.L,x:Math.min(Math.max(x,0),Wn-1),y:by,w:1,h:1});
+  };
+  walk('R'); walk('L');
+  let minY=1e9,maxY=-1e9; for(const it of items){minY=Math.min(minY,it.y);maxY=Math.max(maxY,it.y+it.h);}
+  return {items,minY,h:maxY-minY};
+}
 function renderBoard(){
   const b=$('board');
   if(!G||!G.line.length){ b.innerHTML=`<div class="empty">${G&&G.phase==='play'?`${nmH(G.turn)} to open${G.useSixSix?' with the 6/6':''}`:''}</div>`; return; }
-  const gap=4,W=Math.max(160,b.clientWidth-14),H=Math.max(120,b.clientHeight-12),TURNW=18;
-  const items=[{chip:G.L},...G.line.map((t,k)=>({t,k})),{chip:G.R}];
-  let u,rows;
-  for(u of [29,27,25,23,21,19,17]){
-    const wid=it=>it.chip!==undefined?30:(it.t[0]===it.t[1]?u:2*u);
-    rows=[]; let cur=[],cw=0;
-    for(const it of items){ const iw=wid(it); if(cur.length&&cw+iw+TURNW>W){rows.push(cur);cur=[];cw=0;} cur.push(it); cw+=iw+gap; }
-    rows.push(cur);
-    const h=rows.reduce((a,row)=>a+(row.some(it=>it.t&&it.t[0]===it.t[1])?2*u:u)+8,0);
-    if(h<=H) break;
+  const W=Math.max(140,b.clientWidth-12),H=Math.max(100,b.clientHeight-12);
+  let u,lay,Wn;
+  for(u of [30,28,26,24,22,20,18,16,14]){ Wn=Math.max(4,Math.floor(W/u)); lay=snakeLayout(Wn); if(lay.h*u<=H) break; }
+  let s=`<div class="bgrid" style="width:${Wn*u}px;height:${lay.h*u}px">`;
+  for(const it of lay.items){
+    const st=`left:${it.x*u}px;top:${(it.y-lay.minY)*u}px;width:${it.w*u}px;height:${it.h*u}px`;
+    if(it.chip!==undefined) s+=`<span class="end" style="${st}" title="Open end">${it.chip}</span>`;
+    else s+=`<span class="bt${it.k===G.lastIdx?' last':''}" style="${st}">${tileSVG(it.a,it.b,it.v,u)}</span>`;
   }
-  let s='<div class="bwrap">';
-  rows.forEach((row,ri)=>{
-    const rev=ri%2===1, last=ri===rows.length-1;
-    s+=`<div class="brow${rev?' rev':''}${rows.length===1?' one':''}">`;
-    for(const it of row){
-      if(it.chip!==undefined){ s+=`<span class="end" title="Open end">${it.chip}</span>`; continue; }
-      const t=it.t, dbl=t[0]===t[1];
-      s+=`<span class="${it.k===G.lastIdx?'last':''}">${tileSVG(rev?t[1]:t[0],rev?t[0]:t[1],dbl,u)}</span>`;
-    }
-    if(!last) s+=TURN_SVG(rev?'l':'r');
-    s+='</div>';
-  });
   b.innerHTML=s+'</div>';
+}
+/* Tile flight: when someone plays, their tile flies from their seat (or from the tapped tile in my
+   hand) onto its spot on the board, so everyone can see who just moved. */
+const TURN_MS=60000; // online: a human gets 60s per move before it is played for them
+let lastToast=null,toastT=null,turnStart=0;
+function showToast(txt,cls){
+  const el=$('toast'); if(!el) return;
+  el.textContent=txt; el.className=cls||''; el.style.top=($('board').offsetTop+8)+'px';
+  clearTimeout(toastT); void el.offsetWidth; el.classList.add('show');
+  toastT=setTimeout(()=>el.classList.remove('show'),1500);
+}
+function tickTimer(){
+  const el=$('timer'); if(!el) return;
+  const human=G&&NET&&((G.phase==='play'&&G.ctrl[G.turn]!=='b')||(G.phase==='give'&&G.ctrl[G.giver]!=='b'));
+  if(!human||pending){ el.textContent=''; el.className=''; return; }
+  const left=Math.max(0,Math.ceil((turnStart+TURN_MS-Date.now())/1000));
+  el.textContent=`⏱ ${left}s`; el.className=left<=10?'urgent':'';
+}
+setInterval(tickTimer,500);
+let animPrev={len:0,round:0,turn:null},handSrc=null;
+function animatePlay(p,slam){
+  const dest=document.querySelector('#board .last'); if(!dest) return;
+  const d=((p-me)%4+4)%4, src=d===0?(handSrc||$('hand')):$('s'+d); if(!src) return;
+  const r0=src.getBoundingClientRect?src.getBoundingClientRect():src, r1=dest.getBoundingClientRect();
+  handSrc=null; if(!r1.width||!r0.width) return;
+  const fly=document.createElement('div'); fly.className='fly'; fly.innerHTML=dest.innerHTML;
+  Object.assign(fly.style,{left:r1.left+'px',top:r1.top+'px',width:r1.width+'px',height:r1.height+'px'});
+  document.body.appendChild(fly);
+  const sx=r0.left+r0.width/2-(r1.left+r1.width/2), sy=r0.top+r0.height/2-(r1.top+r1.height/2);
+  const rot=d===2?180:d===1?-90:d===3?90:0;
+  dest.style.visibility='hidden';
+  let finished=false;
+  const done=()=>{ if(finished) return; finished=true; dest.style.visibility=''; if(fly.isConnected) fly.remove(); if(slam) slamFX(dest); };
+  try{
+    const an=slam
+      ? fly.animate([{transform:`translate(${sx}px,${sy}px) scale(.9) rotate(${rot}deg)`,opacity:.9},
+                     {transform:'translate(0,0) scale(1.4) rotate(0deg)',opacity:1}],{duration:230,easing:'cubic-bezier(.5,0,1,.6)'})
+      : fly.animate([{transform:`translate(${sx}px,${sy}px) scale(.75) rotate(${rot}deg)`,opacity:.85},
+                     {transform:'translate(0,0) scale(1.15) rotate(0deg)',opacity:1,offset:.8},
+                     {transform:'none',opacity:1}],{duration:560,easing:'cubic-bezier(.25,.8,.25,1)'});
+    an.onfinish=an.oncancel=done;
+  }catch(e){ done(); }
+  setTimeout(done,slam?500:900);
+}
+/* Slam: the tile hits the table hard — it squashes in, the board shakes and dust puffs out. */
+function slamFX(dest){
+  dest.classList.remove('slam-tile'); void dest.offsetWidth; dest.classList.add('slam-tile');
+  const b=$('board'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+  setTimeout(()=>b.classList.remove('shake'),450);
+  const r=dest.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+  for(let i=0;i<14;i++){
+    const p=document.createElement('div'); p.className='dust';
+    const s=3+Math.random()*5, a=Math.random()*Math.PI*2, dist=18+Math.random()*48, dur=380+Math.random()*320;
+    Object.assign(p.style,{left:(cx-s/2)+'px',top:(cy-s/2)+'px',width:s+'px',height:s+'px'});
+    document.body.appendChild(p);
+    try{
+      p.animate([{transform:'translate(0,0) scale(1)',opacity:.95},{transform:`translate(${Math.cos(a)*dist}px,${Math.sin(a)*dist*0.6-10}px) scale(.3)`,opacity:0}],{duration:dur,easing:'cubic-bezier(.1,.7,.3,1)'}).onfinish=()=>p.remove();
+    }catch(e){ p.remove(); }
+    setTimeout(()=>{ if(p.isConnected) p.remove(); },dur+100);
+  }
+  if(navigator.vibrate) try{ navigator.vibrate(30); }catch(e){}
+}
+/* Swipe to play: drag a playable tile up onto the board (finger or mouse). A fast flick slams it. */
+let drag=null,suppressClick=false,pendingTile=null;
+function startDrag(e,bt,i){
+  if(pending||!G||me<0||G.phase!=='play'||G.turn!==me) return;
+  if(e.pointerType==='mouse'&&e.button!==0) return;
+  const moves=legal(me).filter(m=>m.i===i); if(!moves.length) return;
+  drag={bt,i,moves,x0:e.clientX,y0:e.clientY,base:bt.style.transform,moved:false,samples:[[performance.now(),e.clientX,e.clientY]]};
+  try{ bt.setPointerCapture(e.pointerId); }catch(err){}
+  bt.onpointermove=ev=>{
+    if(!drag||drag.bt!==bt) return;
+    const dx=ev.clientX-drag.x0, dy=ev.clientY-drag.y0;
+    if(!drag.moved&&Math.hypot(dx,dy)>8){ drag.moved=true; bt.classList.add('drag'); }
+    if(!drag.moved) return;
+    bt.style.transform=`translate(${dx}px,${dy}px) ${drag.base}`;
+    drag.samples.push([performance.now(),ev.clientX,ev.clientY]); if(drag.samples.length>6) drag.samples.shift();
+  };
+  bt.onpointerup=bt.onpointercancel=ev=>{
+    if(!drag||drag.bt!==bt) return;
+    const d=drag; drag=null; if(!d.moved) return;
+    suppressClick=true; setTimeout(()=>suppressClick=false,350);
+    const dy=ev.clientY-d.y0, br=$('board').getBoundingClientRect(), overBoard=ev.clientY<br.bottom&&ev.clientY>br.top-40;
+    const s0=d.samples[0], s1=d.samples[d.samples.length-1], speed=Math.hypot(s1[1]-s0[1],s1[2]-s0[2])/Math.max(1,s1[0]-s0[0]);
+    if(ev.type==='pointercancel'||pending||G.phase!=='play'||G.turn!==me||(dy>-60&&!overBoard)){ bt.classList.remove('drag'); bt.style.transform=d.base; return; } // not a throw: snap back
+    const side=d.moves.length===1?d.moves[0].side:(ev.clientX<br.left+br.width/2?'L':'R');
+    const t=G.hands[me][d.i]; if(!t) return;
+    handSrc=bt.getBoundingClientRect(); pendingTile=tkey(t); bt.style.opacity='0'; selKey=null;
+    myAct({k:'play',t,side,slam:speed>1.4});
+  };
 }
 function render(){
   if(!G){ $('board').innerHTML=''; $('hand').innerHTML=''; ['s1','s2','s3'].forEach(i=>$(i).innerHTML=''); $('status').textContent=''; $('actions').innerHTML=''; $('log').textContent=''; renderHeader(); return; }
@@ -351,6 +479,16 @@ function render(){
     el.innerHTML=`<span class="nm">${esc(G.names[p])}${bot}</span>${fanHTML(d,n)}<span class="cnt">${n}</span>${G.flags[p]?`<span class="tag">${G.flags[p]}</span>`:''}`;
   }
   renderBoard();
+  if(G.round===animPrev.round&&G.line.length===animPrev.len+1&&animPrev.turn!==null) animatePlay(animPrev.turn,!!G.slam);
+  animPrev={len:G.line.length,round:G.round,turn:G.turn};
+  // turn popup + start of the local turn clock whenever the turn changes
+  const tk=G.phase==='play'?`p${G.round}.${G.turn}.${G.line.length}.${G.passes}`:G.phase==='give'?`g${G.round}.${G.giver}.${G.line.length}`:null;
+  if(tk&&tk!==lastToast){
+    lastToast=tk; turnStart=Date.now();
+    if(G.phase==='play') showToast(G.turn===me&&!spectator?'Your turn':`${G.names[G.turn]}'s turn`,TEAM(G.turn)===TEAM(me)?'us':'them');
+    else showToast(G.giver===me&&!spectator?`You give a tile to ${G.names[G.receiver]}`:`${G.names[G.giver]} gives a tile to ${G.receiver===me&&!spectator?'you':G.names[G.receiver]}`,TEAM(G.giver)===TEAM(me)?'us':'them');
+  }
+  tickTimer();
   const st=$('status'),ac=$('actions'); ac.innerHTML=''; let msg='';
   const myTurn=!spectator&&G.phase==='play'&&G.turn===me, myGive=!spectator&&G.phase==='give'&&G.giver===me;
   const myMoves=myTurn?legal(me):[];
@@ -383,6 +521,7 @@ function render(){
   // my hand (fanned arch)
   const hd=$('hand'); hd.innerHTML='';
   const playable=new Set(myMoves.map(m=>m.i));
+  if(!pending) pendingTile=null;
   const n=hand.length,W=hd.clientWidth||360,TW=48;
   const spacing=n>1?Math.min(TW+4,(W-TW-64)/(n-1)):0, half=(n-1)/2||1;
   hand.forEach((t,i)=>{
@@ -393,7 +532,10 @@ function render(){
     if(selIdx===i) bt.classList.add('sel');
     if(G.recv&&G.recv.seat===me&&tkey(G.recv.tile)===tkey(t)) bt.classList.add('new');
     bt.innerHTML=tileSVG(t[0],t[1],true,TW); bt.setAttribute('aria-label',`${t[0]} ${t[1]}`);
-    bt.onclick=()=>onHandTap(i); hd.appendChild(bt);
+    bt.onclick=e=>{ if(suppressClick) return; handSrc=e.currentTarget.getBoundingClientRect(); onHandTap(i); };
+    bt.onpointerdown=e=>startDrag(e,bt,i);
+    if(pending&&pendingTile===tkey(t)) bt.style.opacity='0';
+    hd.appendChild(bt);
   });
   hd.style.boxShadow=(myTurn||myGive)?'inset 0 3px 0 var(--us)':'none';
   renderOverlay();
@@ -505,7 +647,12 @@ function hostPeers(peers){
   const live=new Set(guests.map(p=>p.peer));
   let changed=false;
   seats.forEach((x,s)=>{ if(x&&x.peer!=='HOST'&&!x.left&&!live.has(x.peer)){
-    if(!started) seats[s]=null; else { x.left=true; G.ctrl[s]='b'; addLog(`${x.name} left — a bot plays for them.`); }
+    if(!started) seats[s]=null;
+    else { // give them 60s to come back (rejoining with the code returns the seat); then a bot takes over
+      x.left=true; addLog(`${x.name} disconnected — waiting ${TURN_MS/1000}s for them to return.`); const pid=x.peer;
+      setTimeout(()=>{ if(!NET||NET.lobby!==L||!G) return; const y=seats[s];
+        if(y&&y.left&&y.peer===pid&&G.ctrl[s]!=='b'){ G.ctrl[s]='b'; addLog(`${y.name} didn't return — a bot plays for them.`); commit(); } },TURN_MS);
+    }
     changed=true; }});
   const free=s=>!seats[s]||seats[s].left;
   for(const p of guests){
