@@ -23,7 +23,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:8px
 .mid-h{text-align:center;font-size:12px;color:var(--muted)}
 .mid-h b{color:var(--ink);font-size:14px}
 .iconbtn{background:rgba(255,255,255,.12);border:0;color:var(--ink);border-radius:8px;padding:5px 9px;font-size:13px;cursor:pointer}
-#table{flex:1;display:grid;grid-template-columns:72px 1fr 72px;grid-template-rows:auto 1fr;min-height:0;padding:4px;position:relative}
+#table{flex:1;display:grid;grid-template-columns:56px 1fr 56px;grid-template-rows:auto 1fr;min-height:0;padding:3px;position:relative}
 #toast{position:absolute;left:50%;transform:translateX(-50%) translateY(-8px);background:rgba(0,0,0,.75);color:var(--ink);padding:6px 14px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:6;white-space:nowrap;border:1.5px solid rgba(255,255,255,.3)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #toast.us{border-color:var(--us)} #toast.them{border-color:var(--them)}
@@ -38,8 +38,8 @@ header{display:flex;align-items:center;justify-content:space-between;padding:8px
 .back{position:absolute;border-radius:4px;background:linear-gradient(135deg,#f6eed8,#d9cba6);border:1px solid #8a7d5e;box-shadow:0 1px 2px rgba(0,0,0,.35)}
 .back::after{content:"";position:absolute;inset:0;margin:auto;width:5px;height:5px;border-radius:50%;background:#8a7d5e}
 .fan{position:relative;transition:transform .3s;z-index:2}
-.f2{width:210px;height:64px;transform-origin:50% 0}
-.f1,.f3{width:66px;height:200px}
+.f2{width:170px;height:48px;transform-origin:50% 0}
+.f1,.f3{width:50px;height:160px}
 .f1{transform-origin:100% 50%} .f3{transform-origin:0 50%}
 .seat .nm{transition:font-size .3s;position:relative;z-index:5;background:rgba(0,0,0,.45);padding:1px 7px;border-radius:8px}
 .seat .cnt{position:relative;z-index:5;background:rgba(0,0,0,.45);padding:0 6px;border-radius:8px}
@@ -62,12 +62,12 @@ header{display:flex;align-items:center;justify-content:space-between;padding:8px
 .empty{color:var(--muted);font-size:14px;text-align:center}
 svg.t{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .last svg.t{filter:drop-shadow(0 0 4px #fff)}
-#status{padding:6px 12px;font-size:14px;text-align:center;min-height:30px}
-#actions{display:flex;justify-content:center;gap:8px;min-height:40px;padding:0 8px}
+#status{padding:3px 12px;font-size:13px;text-align:center;min-height:22px}
+#actions{display:flex;justify-content:center;gap:8px;min-height:34px;padding:0 8px}
 .btn{border:0;border-radius:10px;padding:9px 16px;font-weight:700;font-size:15px;cursor:pointer;background:var(--us);color:#2a2000}
 .btn.alt{background:rgba(255,255,255,.18);color:var(--ink)}
-#hand{position:relative;height:calc(168px + env(safe-area-inset-bottom));background:rgba(0,0,0,.25);overflow:hidden}
-.ht{position:absolute;bottom:calc(36px + env(safe-area-inset-bottom));border:0;background:none;padding:0;border-radius:7px;cursor:grab;transform-origin:50% 100%;transition:transform .2s,opacity .15s,left .2s;touch-action:none;user-select:none;-webkit-user-select:none}
+#hand{position:relative;height:calc(122px + env(safe-area-inset-bottom));background:rgba(0,0,0,.25);overflow:hidden}
+.ht{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));border:0;background:none;padding:0;border-radius:7px;cursor:grab;transform-origin:50% 100%;transition:transform .2s,opacity .15s,left .2s;touch-action:none;user-select:none;-webkit-user-select:none}
 .ht.drag{transition:none;z-index:60;cursor:grabbing}
 .slam-tile{animation:slamIn .34s cubic-bezier(.2,1.5,.4,1)}
 @keyframes slamIn{0%{transform:scale(1.4)}55%{transform:scale(.93)}100%{transform:none}}
@@ -288,19 +288,21 @@ function schedule(){
     const p=G.turn, mv=legal(p);
     if(G.ctrl[p]==='b'||!mv.length) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='play') return;
       const m=legal(p); if(!m.length) handlePass(p); else { const c=aiPlay(p,m); doPlay(p,c.i,c.side); } }, delay());
-    else if(NET) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='play') return;   // AFK: after 60s the move is made for them
+    else if(NET) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='play') return;   // AFK: after 60s a bot takes over the seat
+      G.ctrl[p]='b'; addLog(`${G.names[p]} ran out of time — a bot plays for them until they're back.`);
       const m=legal(p); if(!m.length){ handlePass(p); return; }
-      const c=aiPlay(p,m); addLog(`${G.names[p]} ran out of time — played automatically.`); doPlay(p,c.i,c.side); }, TURN_MS);
+      const c=aiPlay(p,m); doPlay(p,c.i,c.side); }, TURN_MS);
   } else if(G.phase==='give'){
     if(G.ctrl[G.giver]==='b') setTimeout(()=>{ if(G.seq!==seq||G.phase!=='give') return; doGive(G.giver,G.receiver,aiGive(G.giver)); }, delay());
     else if(NET) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='give') return;
-      addLog(`${G.names[G.giver]} ran out of time — a tile was given automatically.`); doGive(G.giver,G.receiver,aiGive(G.giver)); }, TURN_MS);
+      G.ctrl[G.giver]='b'; addLog(`${G.names[G.giver]} ran out of time — a bot plays for them until they're back.`); doGive(G.giver,G.receiver,aiGive(G.giver)); }, TURN_MS);
   }
 }
 /* ---- actions (from this screen or from a remote player) ---- */
 function validTile(t){return Array.isArray(t)&&t.length===2&&t.every(x=>Number.isInteger(x)&&x>=0&&x<=6);}
 function applyAct(seat,a){
   if(!G||!a||typeof a!=='object') return;
+  if(G.ctrl[seat]==='b'){ G.ctrl[seat]='h'; addLog(`${G.names[seat]} is back.`); }   // a real action means the human is here again
   if(a.k==='next'){ advance(); return; }
   if(!validTile(a.t)) return;
   const i=G.hands[seat].findIndex(t=>t[0]===a.t[0]&&t[1]===a.t[1]); if(i<0) return;
@@ -319,13 +321,13 @@ function myAct(a){
 /* ================= rendering ================= */
 function seatAt(d){return (me+d)%4;}
 function fanHTML(d,n){
-  const L=40,S=20,len=d===2?200:176, sp=n>1?Math.min(S+4,(len-S)/(n-1)):0, half=(n-1)/2||1, ang=Math.min(20,n*3);
+  const L=32,S=16,len=d===2?160:140, sp=n>1?Math.min(S+4,(len-S)/(n-1)):0, half=(n-1)/2||1, ang=Math.min(20,n*3);
   let h='';
   for(let i=0;i<n;i++){
     const c=i-(n-1)/2,k=c/half,dd=k*k*12,a=k*ang; let st;
-    if(d===2) st=`width:${S}px;height:${L}px;left:calc(50% + ${c*sp-S/2}px);top:${16-dd}px;transform-origin:50% 0;transform:rotate(${-a}deg)`;
-    else if(d===3) st=`width:${L}px;height:${S}px;top:calc(50% + ${c*sp-S/2}px);left:${16-dd}px;transform-origin:0 50%;transform:rotate(${a}deg)`;
-    else st=`width:${L}px;height:${S}px;top:calc(50% + ${c*sp-S/2}px);right:${16-dd}px;transform-origin:100% 50%;transform:rotate(${-a}deg)`;
+    if(d===2) st=`width:${S}px;height:${L}px;left:calc(50% + ${c*sp-S/2}px);top:${8-dd}px;transform-origin:50% 0;transform:rotate(${-a}deg)`;
+    else if(d===3) st=`width:${L}px;height:${S}px;top:calc(50% + ${c*sp-S/2}px);left:${9-dd}px;transform-origin:0 50%;transform:rotate(${a}deg)`;
+    else st=`width:${L}px;height:${S}px;top:calc(50% + ${c*sp-S/2}px);right:${9-dd}px;transform-origin:100% 50%;transform:rotate(${-a}deg)`;
     h+=`<div class="back" style="${st};z-index:${i+1}"></div>`;
   }
   return `<div class="fan f${d}">${h}</div>`;
@@ -522,11 +524,11 @@ function render(){
   const hd=$('hand'); hd.innerHTML='';
   const playable=new Set(myMoves.map(m=>m.i));
   if(!pending) pendingTile=null;
-  const n=hand.length,W=hd.clientWidth||360,TW=48;
+  const n=hand.length,W=hd.clientWidth||360,TW=38;
   const spacing=n>1?Math.min(TW+4,(W-TW-64)/(n-1)):0, half=(n-1)/2||1;
   hand.forEach((t,i)=>{
     const bt=document.createElement('button'); bt.className='ht';
-    const c=i-(n-1)/2,k=c/half, ang=k*Math.min(22,n*3.2), y=k*k*20-(selIdx===i?24:0);
+    const c=i-(n-1)/2,k=c/half, ang=k*Math.min(22,n*3.2), y=k*k*14-(selIdx===i?20:0);
     bt.style.left=`calc(50% + ${c*spacing-TW/2}px)`; bt.style.transform=`translateY(${y}px) rotate(${ang}deg)`; bt.style.zIndex=i+1;
     if(myTurn) bt.classList.add(playable.has(i)?'ok':'dim');
     if(selIdx===i) bt.classList.add('sel');
@@ -720,7 +722,8 @@ function peerRoom(){
     const hostId='tdomino-'+name, subs=[]; let own={}, opened=false;
     let peersList=()=>[];
     const notify=()=>{ const ps=peersList(); subs.forEach(f=>{ try{ f({peers:ps,joined:[],left:[],updated:[]}); }catch(e){ console.error(e); } }); };
-    const api={ presence:async()=>{}, onPeers:(f)=>{ subs.push(f); setTimeout(notify,0); return ()=>{ const i=subs.indexOf(f); if(i>=0) subs.splice(i,1); }; }, leave:async()=>{ try{peer.destroy();}catch(e){} } };
+    const timers=[], HB=10000, DEAD=30000;   // heartbeat every 10s; a silent peer is dropped after 30s (phones rarely send a clean close)
+    const api={ presence:async()=>{}, onPeers:(f)=>{ subs.push(f); setTimeout(notify,0); return ()=>{ const i=subs.indexOf(f); if(i>=0) subs.splice(i,1); }; }, leave:async()=>{ timers.forEach(clearInterval); try{peer.destroy();}catch(e){} } };
     const merge=patch=>{ for(const k in patch){ if(patch[k]===null) delete own[k]; else own[k]=patch[k]; } };
     let peer;
     if(role==='host'){
@@ -730,12 +733,20 @@ function peerRoom(){
         ...[...conns.entries()].filter(([,c])=>c.open).map(([pid,c])=>({peer:pid,isMe:false,sameTab:false,kind:'viewer',presence:c.presence}))];
       api.presence=async patch=>{ merge(patch); for(const c of conns.values()) if(c.open) try{ c.conn.send({t:'p',p:own}); }catch(e){} };
       peer.on('connection',conn=>{
-        const rec={conn,presence:{},open:false}; conns.set(conn.peer,rec);
-        conn.on('open',()=>{ rec.open=true; try{conn.send({t:'p',p:own});}catch(e){} notify(); });
-        conn.on('data',d=>{ if(d&&d.t==='p'&&d.p&&typeof d.p==='object'){ rec.presence=d.p; notify(); } });
+        const rec={conn,presence:{},open:false,seen:Date.now()}; conns.set(conn.peer,rec);
+        conn.on('open',()=>{ rec.open=true; rec.seen=Date.now(); try{conn.send({t:'p',p:own});}catch(e){} notify(); });
+        conn.on('data',d=>{ rec.seen=Date.now(); if(d&&d.t==='p'&&d.p&&typeof d.p==='object'){ rec.presence=d.p; notify(); } });
         conn.on('close',()=>{ conns.delete(conn.peer); notify(); });
         conn.on('error',()=>{});
       });
+      timers.push(setInterval(()=>{                       // host heartbeat out, and drop guests that went silent
+        const now=Date.now(); let ch=false;
+        for(const [pid,c] of conns){
+          if(c.open&&now-c.seen>DEAD){ try{c.conn.close();}catch(e){} conns.delete(pid); ch=true; continue; }
+          if(c.open) try{ c.conn.send({t:'h'}); }catch(e){}
+        }
+        if(ch) notify();
+      },HB));
     } else {
       peer=new Peer(PEER_OPTS);
       let conn=null, hostP=null, myId=null;
@@ -744,8 +755,13 @@ function peerRoom(){
       peer.on('open',id=>{
         myId=id;
         conn=peer.connect(hostId,{reliable:true});
-        conn.on('open',()=>{ try{conn.send({t:'p',p:own});}catch(e){} });
-        conn.on('data',d=>{ if(d&&d.t==='p'&&d.p&&typeof d.p==='object'){ hostP=d.p; notify(); } });
+        let seenHost=Date.now();
+        conn.on('open',()=>{ seenHost=Date.now(); try{conn.send({t:'p',p:own});}catch(e){} });
+        conn.on('data',d=>{ seenHost=Date.now(); if(d&&d.t==='p'&&d.p&&typeof d.p==='object'){ hostP=d.p; notify(); } });
+        timers.push(setInterval(()=>{                     // guest heartbeat out; if the host goes silent, treat it as gone
+          if(conn&&conn.open) try{ conn.send({t:'h'}); }catch(e){}
+          if(hostP&&Date.now()-seenHost>DEAD){ hostP=null; notify(); }
+        },HB));
         conn.on('close',()=>{ hostP=null; notify(); });
         conn.on('error',()=>{});
       });
