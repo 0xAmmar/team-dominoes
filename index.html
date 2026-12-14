@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Team Dominoes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
 <style>
 :root{
   --felt:#0f4d3a; --felt2:#0b3a2c; --ink:#f3efe4; --muted:#a9c2b6;
@@ -99,6 +101,33 @@ svg.t{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .rrow{font-size:13px;display:flex;justify-content:space-between}
 .pts{font-size:15px;font-weight:700;margin-top:8px}
 .center{text-align:center}
+/* ---- comic pop-ups ---- */
+#fx{position:fixed;inset:0;z-index:30;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.burst{position:relative;display:flex;flex-direction:column;align-items:center;animation:fxLife var(--life,1.9s) ease forwards}
+.burst svg.star{position:absolute;left:50%;top:50%;width:330px;height:330px;margin:-165px 0 0 -165px;animation:spin 6s linear infinite;filter:drop-shadow(0 6px 0 rgba(0,0,0,.35))}
+.burst .big{position:relative;font-family:Bangers,Impact,"Arial Black",sans-serif;font-size:62px;line-height:1;letter-spacing:2px;color:#ffe14d;
+  -webkit-text-stroke:3px #1b1035;paint-order:stroke fill;text-shadow:4px 4px 0 var(--sh,#ff2e63),7px 7px 0 #1b1035;transform:rotate(-6deg);white-space:nowrap;
+  animation:wobble .5s ease-in-out .45s 2}
+.burst .small{position:relative;margin-top:14px;font-family:Bangers,Impact,"Arial Black",sans-serif;font-size:21px;letter-spacing:1px;color:#1b1035;
+  background:#fff;border:3px solid #1b1035;border-radius:14px;padding:4px 14px;box-shadow:4px 4px 0 #1b1035;transform:rotate(3deg);max-width:86vw;text-align:center}
+@keyframes fxLife{0%{transform:scale(.15) rotate(-25deg);opacity:0}14%{transform:scale(1.18) rotate(4deg);opacity:1}24%{transform:scale(.94) rotate(-2deg)}32%{transform:scale(1) rotate(0)}85%{transform:scale(1);opacity:1}100%{transform:scale(1.5);opacity:0}}
+@keyframes wobble{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(-1deg) scale(1.08)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ---- round end card ---- */
+.re{display:flex;flex-direction:column;align-items:center;gap:16px;padding:6px 0}
+.re-tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.re-total{font-family:Bangers,Impact,"Arial Black",sans-serif;font-size:64px;line-height:1;color:var(--us);-webkit-text-stroke:2px #1b1035;paint-order:stroke fill;text-shadow:3px 3px 0 #1b1035}
+.re-lab{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-top:-10px}
+.col{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+.sub{font-weight:400;font-size:12px}
+input.txt{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2c6b55;background:#0d2c22;color:var(--ink);font-size:16px}
+.code{font-family:ui-monospace,Menlo,monospace;letter-spacing:.15em;color:var(--us);font-size:26px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.seatbox{background:rgba(255,255,255,.07);border-radius:10px;padding:8px;margin-top:6px;font-size:13px;min-height:58px}
+.seatbox b{display:block;font-size:14px;margin-bottom:4px}
+.seatbox .btn{padding:5px 10px;font-size:13px}
+.muted{color:var(--muted)}
+.err{color:var(--them);font-size:13px}
 .col{display:flex;flex-direction:column;gap:9px;margin-top:10px}
 .sub{font-weight:400;font-size:12px}
 input.txt{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2c6b55;background:#0d2c22;color:var(--ink);font-size:16px}
@@ -131,6 +160,7 @@ input.txt{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2c6b
 </div>
 
 <div class="modal" id="modal"><div class="card" id="modalCard"></div></div>
+<div id="fx"></div>
 <div class="modal" id="menu" style="z-index:20"><div class="card" id="menuCard"></div></div>
 
 <script>/* PeerJS 1.5.4 (MIT) */
@@ -298,7 +328,7 @@ function schedule(){
       const m=legal(p); if(!m.length){ handlePass(p); return; }
       const c=aiPlay(p,m); doPlay(p,c.i,c.side); }, TURN_MS);
   } else if(G.phase==='give'){
-    if(G.ctrl[G.giver]==='b') setTimeout(()=>{ if(G.seq!==seq||G.phase!=='give') return; doGive(G.giver,G.receiver,aiGive(G.giver)); }, delay());
+    if(G.ctrl[G.giver]==='b') setTimeout(()=>{ if(G.seq!==seq||G.phase!=='give') return; doGive(G.giver,G.receiver,aiGive(G.giver)); }, delay()+1300);
     else if(NET) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='give') return;
       G.ctrl[G.giver]='b'; addLog(`${G.names[G.giver]} ran out of time — a bot plays for them until they're back.`); doGive(G.giver,G.receiver,aiGive(G.giver)); }, TURN_MS);
   }
@@ -321,6 +351,45 @@ function myAct(a){
   pending=true; NET.actN++;
   NET.r.presence({act:{...a,n:NET.actN}}).catch(()=>{pending=false;render();});
   render();
+}
+
+/* ================= comic pop-ups ================= */
+const GIVE_WORDS=['NO MOVE!','STUCK!','PAY UP!','HAND IT OVER!','BLOCKED!'];
+function starSVG(c1,c2){
+  let pts='',pts2='';
+  for(let i=0;i<36;i++){ const a=i*Math.PI/18, r1=i%2?100:150, r2=i%2?78:118;
+    pts+=`${160+r1*Math.cos(a)},${160+r1*Math.sin(a)} `; pts2+=`${160+r2*Math.cos(a+.08)},${160+r2*Math.sin(a+.08)} `; }
+  return `<svg class="star" viewBox="0 0 320 320"><polygon points="${pts}" fill="${c1}" stroke="#1b1035" stroke-width="6" stroke-linejoin="round"/><polygon points="${pts2}" fill="${c2}"/></svg>`;
+}
+function showBurst(big,small,{c1='#ff3d6e',c2='#ff9f1c',sh='#ff2e63',life=1.9,star=true}={}){
+  const fx=$('fx'); const d=document.createElement('div'); d.className='burst';
+  d.style.setProperty('--life',life+'s'); d.style.setProperty('--sh',sh);
+  d.innerHTML=(star?starSVG(c1,c2):'')+`<div class="big">${esc(big)}</div>`+(small?`<div class="small">${esc(small)}</div>`:'');
+  fx.innerHTML=''; fx.appendChild(d);
+  const fit=()=>{ const big=d.querySelector('.big'); big.style.fontSize=''; const max=Math.min(window.innerWidth,720)*0.86, w=big.scrollWidth; if(w>max) big.style.fontSize=(62*max/w)+'px'; };
+  fit(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
+  setTimeout(()=>{ if(d.parentNode) d.remove(); },life*1000+50);
+}
+let fxSeen='', overlayHoldUntil=0;
+function fxCheck(){
+  if(!G) return;
+  if(G.phase==='give'){
+    const k=`g|${G.round}|${G.giver}|${G.receiver}|${G.passes}|${G.line.length}|${G.hands[G.receiver].length}`;
+    if(k!==fxSeen){ fxSeen=k;
+      const word=GIVE_WORDS[Math.floor(Math.random()*GIVE_WORDS.length)];
+      const sub=G.receiver===me?`You can't play — ${nm(G.giver)} gives you a tile!`:G.giver===me?`${nm(G.receiver)} can't play — give them a tile!`:`${nm(G.receiver)} can't play — ${nm(G.giver)} gives a tile!`;
+      showBurst(word,sub,{sh:'#7b2cff',star:false});
+    }
+  } else if(G.phase==='roundEnd'){
+    const k=`r|${G.round}|${G.seq}`;
+    if(k!==fxSeen){ fxSeen=k;
+      const r=G.result, my=TEAM(Math.max(me,0));
+      if(r&&r.over) showBurst('GAME OVER!',r.w===my?'Your team wins! 🏆':'The other team wins',{c1:r.w===my?'#22c55e':'#8b5cf6',c2:r.w===my?'#a3e635':'#38bdf8',sh:'#ff2e63',life:2.2});
+      else showBurst('ROUND OVER!','',{c1:'#3b82f6',c2:'#22d3ee',sh:'#ff2e63',life:1.9});
+      overlayHoldUntil=Date.now()+1700;
+      setTimeout(()=>{ if(G&&G.phase==='roundEnd') renderOverlay(); },1750);
+    }
+  }
 }
 
 /* ================= rendering ================= */
@@ -503,7 +572,7 @@ function render(){
   if(tk&&tk!==lastToast){
     lastToast=tk; turnStart=Date.now();
     if(G.phase==='play') showToast(G.turn===me&&!spectator?'Your turn':`${G.names[G.turn]}'s turn`,TEAM(G.turn)===TEAM(me)?'us':'them');
-    else showToast(G.giver===me&&!spectator?`You give a tile to ${G.names[G.receiver]}`:`${G.names[G.giver]} gives a tile to ${G.receiver===me&&!spectator?'you':G.names[G.receiver]}`,TEAM(G.giver)===TEAM(me)?'us':'them');
+    else if(false) showToast(G.giver===me&&!spectator?`You give a tile to ${G.names[G.receiver]}`:`${G.names[G.giver]} gives a tile to ${G.receiver===me&&!spectator?'you':G.names[G.receiver]}`,TEAM(G.giver)===TEAM(me)?'us':'them');
   }
   tickTimer();
   const st=$('status'),ac=$('actions'); ac.innerHTML=''; let msg='';
@@ -555,6 +624,7 @@ function render(){
     hd.appendChild(bt);
   });
   hd.style.boxShadow=(myTurn||myGive)?'inset 0 3px 0 var(--us)':'none';
+  fxCheck();
   renderOverlay();
   if(spectator) me=-1;
 }
@@ -592,26 +662,18 @@ function handsHTML(T){
 function renderOverlay(){
   const m=$('modal');
   if(!G||(G.phase!=='declare'&&G.phase!=='roundEnd')){ m.classList.remove('show'); return; }
+  if(G.phase==='roundEnd'&&Date.now()<overlayHoldUntil){ m.classList.remove('show'); return; }
   const r=G.result, my=TEAM(Math.max(me,0)), canAdv=engine()||me>=0;
   let h='', btn='';
   if(G.phase==='declare'){
     h=`<h2>Reshuffle!</h2><p><b>${nmH(r.p)}</b> declared ${r.c} tiles containing <b>${r.n}</b>.</p>
       <div class="rhand">${G.hands[r.p].map(t=>tileSVG(t[0],t[1],true,18)).join('')}</div><p>All tiles are reshuffled and redealt.</p>`;
     btn='Redeal';
-  } else if(r.tie){
-    h=`<h2>Locked — tied</h2><p>Both teams hold ${r.T[0]} points. No score; the round is replayed.</p>${handsHTML(r.T)}`; btn='Replay round';
   } else {
-    const won=r.w===my;
-    const reason=r.type==='domino'?`${nmH(r.winner)} played the last tile.`:r.type==='gave'?`${nmH(r.winner)} gave away the last tile.`
-      :`Locked round — ${won?'your':'the other'} team has the lower total (${r.T[r.w]} vs ${r.T[1-r.w]}).`;
-    const who=won?'Your team':'The other team';
-    h=`<h2>${r.over?(won?'🏆 Your team wins the game!':'The other team wins the game'):(won?'Round won!':'Round lost')}</h2>
-      <p>${reason}</p>${handsHTML(r.T)}
-      <div class="pts">${who} scores ${r.awarded}${r.awarded!==r.pts?` (of ${r.pts})`:''}</div>
-      ${r.opened?`<p>${who} opens its count with ${r.pts}!</p>`:''}${r.stayed?`<p>${r.pts} is under 20 — ${won?'your':'their'} count stays closed (0 points).</p>`:''}
-      <p>Score — <b style="color:var(--us)">You ${G.scores[my]}</b> · <b style="color:var(--them)">Them ${G.scores[1-my]}</b></p>
-      ${r.over?'':`<p>${nmH(r.winner)} opens the next round with any tile.</p>`}`;
-    btn=r.over?'New game':'Next round';
+    const tiles=[...G.hands[my],...G.hands[my+2]];
+    h=`<div class="re"><div class="re-tiles">${tiles.length?tiles.map(t=>tileSVG(t[0],t[1],true,26)).join(''):'<span class="muted">No tiles left</span>'}</div>
+      <div class="re-total">${sumHand(tiles)}</div><div class="re-lab">Total</div></div>`;
+    btn=r.tie?'Replay round':r.over?'New game':'Next round';
   }
   h+=`<div class="center">${canAdv?`<button class="btn" id="advBtn" ${pending?'disabled':''}>${btn}</button>`:'<span class="muted">Waiting for players…</span>'}</div>`;
   $('modalCard').innerHTML=h; m.classList.add('show');
