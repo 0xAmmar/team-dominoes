@@ -91,18 +91,27 @@ svg.t{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .rrow{font-size:13px;display:flex;justify-content:space-between}
 .pts{font-size:15px;font-weight:700;margin-top:8px}
 .center{text-align:center}
-/* ---- comic pop-ups ---- */
+/* ---- pop-ups: a word etched on one big domino ---- */
 #fx{position:fixed;inset:0;z-index:30;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.burst{position:relative;display:flex;flex-direction:column;align-items:center;animation:fxLife var(--life,1.9s) ease forwards}
-.burst svg.star{position:absolute;left:50%;top:50%;width:330px;height:330px;margin:-165px 0 0 -165px;animation:spin 6s linear infinite;filter:drop-shadow(0 6px 0 rgba(0,0,0,.35))}
-.burst .big{position:relative;font-family:Bangers,Impact,"Arial Black",sans-serif;font-size:62px;line-height:1;letter-spacing:2px;color:#ffe14d;
-  -webkit-text-stroke:3px #1b1035;paint-order:stroke fill;text-shadow:4px 4px 0 var(--sh,#ff2e63),7px 7px 0 #1b1035;transform:rotate(-6deg);white-space:nowrap;
-  animation:wobble .5s ease-in-out .45s 2}
-.burst .small{position:relative;margin-top:14px;font-family:Bangers,Impact,"Arial Black",sans-serif;font-size:21px;letter-spacing:1px;color:#1b1035;
-  background:#fff;border:3px solid #1b1035;border-radius:14px;padding:4px 14px;box-shadow:4px 4px 0 #1b1035;transform:rotate(3deg);max-width:86vw;text-align:center}
-@keyframes fxLife{0%{transform:scale(.15) rotate(-25deg);opacity:0}14%{transform:scale(1.18) rotate(4deg);opacity:1}24%{transform:scale(.94) rotate(-2deg)}32%{transform:scale(1) rotate(0)}85%{transform:scale(1);opacity:1}100%{transform:scale(1.5);opacity:0}}
-@keyframes wobble{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(-1deg) scale(1.08)}}
-@keyframes spin{to{transform:rotate(360deg)}}
+.dtile-wrap{animation:tileLife var(--life,1.9s) ease forwards}
+.dtile{width:min(330px,86vw);aspect-ratio:2/1;border-radius:24px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(150deg,#fffdf7 0%,#f6efdc 55%,#e9dec1 100%);
+  box-shadow:inset 0 2px 0 #fff,inset 0 -5px 0 rgba(166,146,98,.35),0 4px 0 #b3a27a,0 6px 0 #8f7f58,0 18px 28px rgba(0,0,0,.45);
+  transform:rotate(var(--r,-3deg))}
+.dtile::before,.dtile::after{content:"";position:absolute;left:calc(50% - 1.5px);width:3px;height:12%;border-radius:2px;background:#c9bb96;box-shadow:1px 1px 0 rgba(255,255,255,.9)}
+.dtile::before{top:7%} .dtile::after{bottom:7%}
+.dword{font-family:Bangers,Impact,"Arial Black",sans-serif;font-size:66px;line-height:1;letter-spacing:2px;color:#22201b;white-space:nowrap;
+  text-shadow:0 2px 0 rgba(255,255,255,.95),0 -1px 0 rgba(0,0,0,.35),0 0 1px rgba(0,0,0,.4)}
+.dword.red{color:#a8271b}
+.dsub{font-family:Bangers,Impact,"Arial Black",sans-serif;font-size:19px;letter-spacing:1px;margin-top:6px;color:#8f7d52;text-shadow:0 1px 0 rgba(255,255,255,.9),0 -1px 0 rgba(0,0,0,.18)}
+/* drops onto the table, settles, then slides away */
+@keyframes tileLife{
+  0%{transform:translateY(-70px) scale(1.35);opacity:0}
+  12%{transform:translateY(0) scale(.95);opacity:1}
+  18%{transform:translateY(-4px) scale(1.02)}
+  24%{transform:none}
+  84%{transform:none;opacity:1}
+  100%{transform:translateY(40px) scale(.92);opacity:0}}
 /* ---- round end card ---- */
 .re{display:flex;flex-direction:column;align-items:center;gap:16px;padding:6px 0}
 .re-tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -198,3 +207,23 @@ input.txt{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2c6b
 
 .re-head{margin:0;font-size:22px;text-align:center}
 .re-head.won{color:var(--us)} .re-head.lost{color:var(--them)} .re-head.tie{color:var(--ink)}
+
+/* ---- round end: locked view ---- */
+.lk{width:100%;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}
+.lk.win{border-color:var(--us)}
+.lk-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-weight:700}
+.lk-top b{font-family:Bangers,Impact,"Arial Black",sans-serif;font-size:30px;font-weight:400;color:var(--ink)}
+.lk.win .lk-top b{color:var(--us)}
+.re-tiles.sm{gap:5px;justify-content:flex-start}
+.re-tiles.sm svg{width:18px;height:36px}
+
+/* ---- score history ---- */
+header .score{cursor:pointer}
+.hist{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 4px}
+.hist th{font-size:13px;color:var(--muted);font-weight:600;text-align:center;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.15)}
+.hist th small{display:block;font-weight:400;font-size:11px;color:var(--muted);opacity:.8}
+.hist td{text-align:center;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.07)}
+.hist td small{color:var(--muted);font-size:11px}
+.hist td:nth-child(2){color:var(--us)} .hist td:nth-child(3){color:var(--them)} .hist td.muted{color:var(--muted)}
+.hist tfoot td{font-weight:800;font-size:17px;border-bottom:0;padding-top:10px}
+.hist th:first-child,.hist td:first-child{text-align:left;color:var(--ink)}

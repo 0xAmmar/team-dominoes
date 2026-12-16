@@ -265,6 +265,13 @@ function handsHTML(T){
   });
   return s;
 }
+// the line under a locked round: who wins, who locked it and who starts next
+function lockNote(r){
+  const who=nmH(r.tie?r.locker:r.starter);
+  if(r.tie) return G.useSixSix?`Equal totals, so the round is replayed. The 6/6 holder starts again.`:`Equal totals, so the round is replayed. ${who} locked it and starts again.`;
+  if(r.over) return `The lower total wins. ${who} locked it.`;
+  return `The lower total wins. ${who} locked it and starts the next round.`;
+}
 function renderOverlay(){
   const m=$('modal');
   if(!G||(G.phase!=='declare'&&G.phase!=='roundEnd')){ m.classList.remove('show'); return; }
@@ -276,11 +283,25 @@ function renderOverlay(){
       <div class="rhand">${G.hands[r.p].map(t=>tileSVG(t[0],t[1],true,18)).join('')}</div><p>All tiles are reshuffled and redealt.</p>`;
     btn='Redeal';
   } else {
-    const tiles=[...G.hands[my],...G.hands[my+2]];
-    const won=!r.tie&&r.w===my;
-    const head=r.tie?'Tied round':r.over?(won?'Your team won the game':'Your team lost the game'):(won?'Your team won the round':'Your team lost the round');
-    h=`<div class="re"><h2 class="re-head ${r.tie?'tie':won?'won':'lost'}">${head}</h2><div class="re-tiles">${tiles.length?tiles.map(t=>tileSVG(t[0],t[1],true,26)).join(''):'<span class="muted">No tiles left</span>'}</div>
-      <div class="re-total">${sumHand(tiles)}</div><p class="re-lab">points left in your team's hands</p></div>`;
+    const teamTiles=t=>[...G.hands[t],...G.hands[t+2]];
+    const tilesHTML=ts=>ts.length?ts.map(t=>tileSVG(t[0],t[1],true,24)).join(''):'<span class="muted">No tiles left</span>';
+    const won=!r.tie&&r.w===my, what=r.over?'game':'round';
+    if(r.type==='locked'){
+      // locked: both teams' tiles and totals, the lower total wins
+      const head=r.tie?'Locked round, tied':won?`Your team won the locked ${what}`:`Your team lost the locked ${what}`;
+      const block=(t,label)=>`<div class="lk ${!r.tie&&r.w===t?'win':''}"><div class="lk-top"><span>${label}</span><b>${r.T[t]}</b></div><div class="re-tiles sm">${tilesHTML(teamTiles(t))}</div></div>`;
+      h=`<div class="re"><h2 class="re-head ${r.tie?'tie':won?'won':'lost'}">${head}</h2>
+        ${block(my,'Your team')}${block(1-my,'Other team')}
+        <p class="re-lab">${lockNote(r)}</p></div>`;
+    } else {
+      // normal finish: winners see the other team's tiles, losers see their own
+      const shown=won?1-my:my;
+      h=`<div class="re"><h2 class="re-head ${won?'won':'lost'}">${won?`Your team won the ${what}`:`Your team lost the ${what}`}</h2>
+        <div class="re-tiles">${tilesHTML(teamTiles(shown))}</div>
+        <div class="re-total">${r.T[shown]}</div>
+        <p class="re-lab">${won?'points in their hands':'points in your team\'s hands'}</p>
+        ${won&&r.stayed?`<p class="re-lab">Under 20, so your count stays closed and scores 0.</p>`:''}</div>`;
+    }
     btn=r.tie?'Replay round':r.over?'New game':'Next round';
   }
   h+=`<div class="center">${canAdv?`<button class="btn" id="advBtn" ${pending?'disabled':''}>${btn}</button>`:'<span class="muted">Waiting for players…</span>'}</div>`;
