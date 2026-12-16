@@ -300,7 +300,7 @@ function render(){
   hand.forEach((t,i)=>{
     const bt=document.createElement('button'); bt.className='ht';
     const c=i-(n-1)/2,k=c/half, ang=k*Math.min(22,n*3.2), y=k*k*14-(selIdx===i?20:0);
-    bt.style.left=`calc(50% + ${c*spacing-TW/2}px)`; bt.style.transform=`translateY(${y}px) rotate(${ang}deg)`; bt.style.zIndex=i+1;
+    bt.style.left=`calc(50% + ${c*spacing-TW/2}px)`; bt.style.width=TW+'px'; bt.style.height=2*TW+'px'; bt.style.transform=`translateY(${y}px) rotate(${ang}deg)`; bt.style.zIndex=i+1;
     if(myTurn) bt.classList.add(playable.has(i)?'ok':'dim');
     if(selIdx===i) bt.classList.add('sel');
     if(G.recv&&G.recv.seat===me&&tkey(G.recv.tile)===tkey(t)) bt.classList.add('new');
