@@ -17,8 +17,8 @@ function openMenu(v){menuView=v;renderMenu();}
 function quitLocal(){ if(G&&!NET){ G.phase='idle'; G=null; me=0; render(); } }
 function renderMenu(){
   const m=$('menu'), c=$('menuCard');
-  if(!menuView){ m.classList.remove('show'); return; }
-  m.classList.add('show');
+  if(!menuView){ m.classList.remove('show','full'); return; }
+  m.classList.add('show'); m.classList.toggle('full',menuView==='lobby');
   const onlineOK=!!ROOM, onlineNote=ROOM===undefined?'<p class="muted sub">Connecting…</p>':(!ROOM?'<p class="muted sub">Online play needs an internet connection.</p>':'');
   let h='';
   if(menuView==='ingame'){
@@ -34,14 +34,20 @@ function renderMenu(){
       <div class="col"><button class="btn alt" data-a="join">Join table</button><button class="btn alt" data-a="back">Back</button></div><p class="err" id="onErr"></p>`;
   } else if(menuView==='lobby'){
     const L=NET.lobby, host=NET.role==='host';
-    if(!L){ h=`<h2>Joining <span class="code">${NET.code}</span>…</h2><p class="muted">Looking for the table.</p><div class="col"><button class="btn alt" data-a="leave">Cancel</button></div>`; }
+    if(!L){ h=`<div class="lobby"><h2 class="center">Joining <span class="code">${NET.code}</span>…</h2><p class="muted center">Looking for the table.</p><button class="hlink" data-a="leave">Cancel</button></div>`; }
     else {
-      h=`<h2>Table <span class="code">${NET.code}</span></h2>
-        ${host?shareHTML(NET.code):'<p class="sub muted">Waiting for the host to start.</p>'}
-        <p class="sub muted">Partners sit opposite each other; empty seats are played by bots.</p>
-        <p><b>Mode:</b> ${host?`<button class="btn ${L.mode==='team'?'':'alt'}" data-a="mteam" style="padding:5px 10px;font-size:13px">Team rules</button> <button class="btn ${L.mode==='normal'?'':'alt'}" data-a="mnormal" style="padding:5px 10px;font-size:13px">Normal</button>`:(L.mode==='team'?'Team rules':'Normal')}</p>
-        <div class="teams"><div><h3 style="margin:0">Team A</h3>${lobbySeat(0)}${lobbySeat(2)}</div><div><h3 style="margin:0;color:var(--them)">Team B</h3>${lobbySeat(1)}${lobbySeat(3)}</div></div>
-        <div class="col">${host?'<button class="btn" data-a="start">Start game</button>':''}<button class="btn alt" data-a="leave">Leave</button></div>`;
+      const modeName=L.mode==='team'?'Team rules':'Normal';
+      h=`<div class="lobby">
+        <div class="lhead"><span class="lab2">Table</span><span class="code big">${NET.code}</span><span class="modechip ${L.mode}">${modeName}</span></div>
+        ${host&&canLink()?'<button class="btn copybtn" data-a="copy" id="copyBtn">Copy invite link</button>':''}
+        ${host&&!canLink()?`<p class="muted center sub">Friends join with code <b>${NET.code}</b></p>`:''}
+        <div class="lteams">
+          <div class="lteam a"><div class="lt">Team A</div>${lobbySeat(0)}${lobbySeat(2)}</div>
+          <div class="lteam b"><div class="lt">Team B</div>${lobbySeat(1)}${lobbySeat(3)}</div>
+        </div>
+        ${host?'<button class="btn startbtn" data-a="start">Start game</button>':'<p class="muted center">Waiting for the host to start…</p>'}
+        <button class="hlink" data-a="leave">Leave table</button>
+      </div>`;
     }
   } else if(menuView==='notfound'){
     h=`<h2>Table not found</h2><p>No one is hosting table <span class="code">${NET?NET.code:''}</span> right now. Check the code, and make sure the host has the game open.</p><div class="col"><button class="btn" data-a="leaveback">Back</button></div>`;
@@ -80,7 +86,6 @@ function menuAction(a){
     else { code=$('codeIn').value.toUpperCase().replace(/[^A-Z]/g,''); if(code.length!==4){ $('onErr').textContent='Enter the 4-letter table code.'; return; } }
     enterTable(a==='create'?'host':'guest',code,name);
   }
-  else if(a==='mteam'||a==='mnormal'){ NET.lobby.mode=a==='mteam'?'team':'normal'; broadcast(); renderMenu(); }
   else if(a==='start'){ startOnline(); }
   else if(a==='leave'){ leaveTable(); clearInvite(); showHome('main'); }
   else if(a==='leaveback'){ leaveTable(); showHome(inviteCode?'invite':'friends'); }

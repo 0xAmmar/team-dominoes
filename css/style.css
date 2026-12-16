@@ -113,20 +113,12 @@ svg.t{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .sub{font-weight:400;font-size:12px}
 input.txt{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2c6b55;background:#0d2c22;color:var(--ink);font-size:16px}
 .code{font-family:ui-monospace,Menlo,monospace;letter-spacing:.15em;color:var(--us);font-size:26px}
-.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
-.seatbox{background:rgba(255,255,255,.07);border-radius:10px;padding:8px;margin-top:6px;font-size:13px;min-height:58px}
-.seatbox b{display:block;font-size:14px;margin-bottom:4px}
-.seatbox .btn{padding:5px 10px;font-size:13px}
 .muted{color:var(--muted)}
 .err{color:var(--them);font-size:13px}
 .col{display:flex;flex-direction:column;gap:9px;margin-top:10px}
 .sub{font-weight:400;font-size:12px}
 input.txt{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2c6b55;background:#0d2c22;color:var(--ink);font-size:16px}
 .code{font-family:ui-monospace,Menlo,monospace;letter-spacing:.15em;color:var(--us);font-size:26px}
-.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
-.seatbox{background:rgba(255,255,255,.07);border-radius:10px;padding:8px;margin-top:6px;font-size:13px;min-height:58px}
-.seatbox b{display:block;font-size:14px;margin-bottom:4px}
-.seatbox .btn{padding:5px 10px;font-size:13px}
 .muted{color:var(--muted)}
 .err{color:var(--them);font-size:13px}
 
@@ -168,9 +160,25 @@ input.txt{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2c6b
 .seg button{flex:1;border:0;background:none;color:var(--ink);padding:9px;border-radius:9px;font-size:14px;cursor:pointer}
 .seg button.on{background:var(--us);color:#2a2000;font-weight:700}
 .rules h2{display:none} .rules h3{font-size:14px;margin:14px 0 4px;color:var(--us)} .rules ul{padding-left:18px;margin:0;font-size:14px;line-height:1.5}
-/* ---- share block in the lobby ---- */
-.share{background:rgba(0,0,0,.2);border-radius:12px;padding:10px;margin:6px 0}
-.sharelink{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#0d2c22;border-radius:8px;padding:8px;word-break:break-all;user-select:all;-webkit-user-select:all}
-.sharebtns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.sharebtns .btn{flex:1;padding:8px 10px;font-size:14px;text-align:center;text-decoration:none}
-.btn.wa{background:#25d366;color:#05301a}
+/* ---- lobby ---- */
+#menu.full{background:radial-gradient(ellipse at 50% 30%,#1b7556 0%,var(--felt) 50%,var(--felt2) 100%);align-items:stretch;padding:0}
+#menu.full .card{background:none;border:0;max-width:440px;margin:0 auto;max-height:none;display:flex;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+.lobby{display:flex;flex-direction:column;gap:18px;width:100%;margin:auto 0}
+.lhead{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.lab2{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.modechip{font-size:13px;font-weight:700;padding:5px 12px;border-radius:20px;background:#2f9e6b;color:#fff}
+.modechip.normal{background:#3b82f6}
+.copybtn{width:100%;padding:14px;font-size:16px;border-radius:14px;box-shadow:0 4px 0 #b58a1f;transition:background .2s}
+.copybtn.done{background:#2f9e6b;color:#fff;box-shadow:0 4px 0 #1d6b46}
+.lteams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lteam{display:flex;flex-direction:column;gap:8px}
+.lt{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--us);text-align:center}
+.lteam.b .lt{color:var(--them)}
+.seat2{width:100%;font:inherit;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1);color:var(--ink);font-size:15px;text-align:left}
+.seat2 .av{width:34px;height:34px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:var(--us);color:#2a2000}
+.lteam.b .seat2 .av{background:var(--them);color:#3a0f08}
+.seat2 .nm2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .seat2 small{color:var(--muted);font-weight:400}
+.seat2.me{border-color:rgba(255,255,255,.45)}
+.seat2.empty{cursor:pointer;border-style:dashed;background:none;color:var(--muted)}
+.seat2.empty .av{background:none!important;border:2px dashed rgba(255,255,255,.3);color:var(--muted)!important}
+.startbtn{width:100%;padding:14px;font-size:17px;border-radius:14px;box-shadow:0 4px 0 #b58a1f}

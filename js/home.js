@@ -33,25 +33,11 @@ async function copyText(txt){
       document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok; }catch(e2){ return false; }
   }
 }
-// Share block shown to the host in the lobby
-function shareHTML(code){
-  if(!canLink()) return `<p class="sub muted">Send your friends the code <b>${code}</b>. They open the game, tap <b>Play with friends</b> and join with it.</p>`;
-  const url=inviteURL(code), wa='https://wa.me/?text='+encodeURIComponent(inviteText(code)+': '+url);
-  return `<div class="share">
-    <p class="sub muted" style="margin:0 0 8px">Send this link to your friends. Tapping it takes them straight to this table.</p>
-    <div class="sharelink">${esc(url)}</div>
-    <div class="sharebtns">
-      <a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>
-      ${navigator.share?'<button class="btn alt" data-a="share">Share…</button>':''}
-      <button class="btn alt" data-a="copy">Copy link</button>
-    </div><p class="sub muted" id="copyMsg"></p></div>`;
-}
 async function shareAction(a){
   if(!NET) return;
-  const url=inviteURL(NET.code), msg=$('copyMsg');
-  if(a==='share'){ try{ await navigator.share({title:'Team Dominoes',text:inviteText(NET.code),url}); }catch(e){} return; }
-  const ok=await copyText(url);
-  if(msg) msg.textContent=ok?'Link copied — paste it in your group chat.':'Copy failed — press and hold the link above to copy it.';
+  const ok=await copyText(inviteURL(NET.code)), btn=$('copyBtn');
+  if(btn){ btn.textContent=ok?'Link copied ✓':'Copy failed — try again'; btn.classList.toggle('done',ok);
+    clearTimeout(btn._t); btn._t=setTimeout(()=>{ if(btn.isConnected){ btn.textContent='Copy invite link'; btn.classList.remove('done'); } },2200); }
 }
 
 /* ---- settings ---- */
@@ -88,11 +74,17 @@ function renderHome(){
   } else if(homeView==='friends'){
     h=`${back}<h2>Play with friends</h2>
       ${nameField('Your name')}
-      <div class="hcol"><button class="hbtn primary" data-h="create" ${netOK?'':'disabled'}><span class="ic">➕</span><span><b>Create a table</b><small>You get a link to send your friends</small></span></button></div>
+      <div class="hcol"><button class="hbtn primary" data-h="create" ${netOK?'':'disabled'}><span class="ic">➕</span><span><b>Create a table</b><small>Pick the rules, then invite your friends</small></span></button></div>
       <div class="or"><span>or join a friend's table</span></div>
       <div class="joinrow"><input class="txt code-in" id="hCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off">
         <button class="btn" data-h="join" ${netOK?'':'disabled'}>Join</button></div>
       ${netNote}<p class="err center" id="hErr"></p>`;
+  } else if(homeView==='newtable'){
+    h=`<button class="hback" data-h="friends" aria-label="Back">‹ Back</button><h2>New table</h2><p class="sub muted">Which rules will you play?</p>
+      <div class="hcol">
+        <button class="hbtn primary" data-h="create-team"><span class="ic">🎁</span><span><b>Team rules</b><small>Give rule · 0/0 = 20 · open with 20 · reshuffle</small></span></button>
+        <button class="hbtn" data-h="create-normal"><span class="ic">🁫</span><span><b>Normal</b><small>Classic block game · pass if you can't play</small></span></button>
+      </div><p class="err center" id="hErr"></p>`;
   } else if(homeView==='invite'){
     h=`<div class="logo small">${tileSVG(6,6,true,26)}${tileSVG(3,5,true,26)}</div>
       <h2 class="center">You're invited!</h2>
@@ -135,7 +127,8 @@ function homeAction(a){
     homeView='main'; renderHome(); return;
   }
   if(a==='invite-no'){ clearInvite(); homeView='main'; renderHome(); return; }
-  if(a==='create'){ const n=takeName(); if(!n) return; hideHome(); enterTable('host',newCode(),n); return; }
+  if(a==='create'){ if(!takeName()) return; homeView='newtable'; renderHome(); return; }
+  if(a==='create-team'||a==='create-normal'){ const n=myName(); if(!n){ homeView='friends'; renderHome(); return; } hideHome(); enterTable('host',newCode(),n,a.slice(7)); return; }
   if(a==='join'||a==='invite-join'){
     const n=takeName(); if(!n) return;
     const code=a==='invite-join'?inviteCode:($('hCode').value||'').toUpperCase().replace(/[^A-Z]/g,'');
