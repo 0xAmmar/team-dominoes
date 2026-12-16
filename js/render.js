@@ -70,7 +70,8 @@ function renderMaraBoard(){
   M.live=items.filter(it=>it.chip===undefined).map(({x,y,w,h,a,b,v,k})=>({x,y,w,h,a,b,v,k})); M.liveN=G.line.length;
   // tile size: fit this round if we can; if the line is too long, follow the newest tile
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; items.forEach(it=>{ x0=Math.min(x0,it.x); y0=Math.min(y0,it.y); x1=Math.max(x1,it.x+it.w); y1=Math.max(y1,it.y+it.h); });
-  const u=Math.max(14,Math.min(30,Math.floor(Math.min((W-8)/(x1-x0),(H-8)/(y1-y0)))));
+  // keep tiles at normal-game size; a long line runs off screen and the view follows the newest tile
+  const u=Math.max(26,Math.min(30,Math.floor(Math.min((W-8)/(x1-x0),(H-8)/(y1-y0)))));
   let cx=(x0+x1)/2, cy=(y0+y1)/2;
   if((x1-x0)*u>W-8||(y1-y0)*u>H-8){ const last=items.find(it=>it.chip===undefined&&it.k===G.lastIdx)||anc;
     const lx=last.x+last.w/2, ly=last.y+last.h/2, hw=(W/2-30)/u, hh=(H/2-30)/u;
@@ -81,7 +82,15 @@ function renderMaraBoard(){
   for(const p of M.path){ if(p.skip) continue; const age=M.step-p.step; const op=Math.max(.22,.72-.14*(age-1));
     s+=`<span class="ptile" style="${box(p)};opacity:${op}">${tileSVG(p.a,p.b,p.v,u)}</span>`; }
   for(const it of items){
-    if(it.chip!==undefined) s+=`<span class="end" style="${box(it)}" title="Open end">${it.chip}</span>`;
+    if(it.chip!==undefined){
+      // an open end that's off screen gets a marker pinned to that edge, pointing to it
+      const cx=ox+(it.x+it.w/2)*u, cy=oy+(it.y+it.h/2)*u, m=20;
+      if(cx<m||cx>W-m||cy<m||cy>H-m){
+        const px=Math.min(Math.max(cx,m),W-m), py=Math.min(Math.max(cy,m),H-m);
+        const dir=cy<m?'▲':cy>H-m?'▼':cx<m?'◀':'▶';
+        s+=`<span class="end edge" style="left:${px-22}px;top:${py-15}px" title="Open end, off screen">${dir==='▲'||dir==='◀'?dir+' ':''}${it.chip}${dir==='▼'||dir==='▶'?' '+dir:''}</span>`;
+      } else s+=`<span class="end" style="${box(it)}" title="Open end">${it.chip}</span>`;
+    }
     else s+=`<span class="bt${it.k===G.lastIdx?' last':''}${M.join&&it.k===G.anchor?' joined':''}" style="${box(it)}">${tileSVG(it.a,it.b,it.v,u)}</span>`;
   }
   b.innerHTML=s+'</div>';

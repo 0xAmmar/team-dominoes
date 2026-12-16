@@ -273,3 +273,4 @@ header .score{cursor:pointer}
 .bgrid .ptile{position:absolute;box-sizing:border-box;padding:1.5px;filter:saturate(.5)}
 .bgrid .ptile svg.t{width:100%;height:100%}
 .bgrid .bt.joined{outline:2px solid var(--us);outline-offset:1px;border-radius:4px}
+.bgrid .end.edge{width:44px;height:30px;border-style:solid;border-color:var(--us);background:rgba(0,0,0,.6);color:var(--us);font-weight:800;font-size:14px;z-index:3;white-space:nowrap}
