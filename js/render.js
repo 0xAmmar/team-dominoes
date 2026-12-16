@@ -269,8 +269,9 @@ function handsHTML(T){
 function lockNote(r){
   const who=nmH(r.tie?r.locker:r.starter);
   if(r.tie) return G.useSixSix?`Equal totals, so the round is replayed. The 6/6 holder starts again.`:`Equal totals, so the round is replayed. ${who} locked it and starts again.`;
-  if(r.over) return `The lower total wins. ${who} locked it.`;
-  return `The lower total wins. ${who} locked it and starts the next round.`;
+  const my=TEAM(Math.max(me,0)), sc=r.w===my?`Your team scores ${r.awarded}.`:`The other team scores ${r.awarded}.`;
+  if(r.over) return `The lower total wins. ${sc} ${who} locked it.`;
+  return `The lower total wins. ${sc} ${who} locked it and starts the next round.`;
 }
 function renderOverlay(){
   const m=$('modal');
@@ -296,11 +297,14 @@ function renderOverlay(){
     } else {
       // normal finish: winners see the other team's tiles, losers see their own
       const shown=won?1-my:my;
+      // each player's remaining tiles under their name
+      const player=p=>`<div class="lk"><div class="lk-top"><span>${nmH(p)}</span><b>${sumHand(G.hands[p])}</b></div><div class="re-tiles sm">${tilesHTML(G.hands[p])}</div></div>`;
       h=`<div class="re"><h2 class="re-head ${won?'won':'lost'}">${won?`Your team won the ${what}`:`Your team lost the ${what}`}</h2>
-        <div class="re-tiles">${tilesHTML(teamTiles(shown))}</div>
-        <div class="re-total">${r.T[shown]}</div>
-        <p class="re-lab">${won?'points in their hands':'points in your team\'s hands'}</p>
-        ${won&&r.stayed?`<p class="re-lab">Under 20, so your count stays closed and scores 0.</p>`:''}</div>`;
+        <p class="re-lab">${won?'The other team\'s tiles':'Your team\'s tiles'}</p>
+        ${player(shown)}${player(shown+2)}
+        <div class="re-total ${won?'':'them'}">${won?'+':''}${r.awarded}</div>
+        <p class="re-lab">${won?'added to your score':'points to the other team'}</p>
+        ${r.stayed?`<p class="re-lab">${won?'Your':'Their'} count needs 20 to open, so the ${r.pts} points don't count.</p>`:''}</div>`;
     }
     btn=r.tie?'Replay round':r.over?'New game':'Next round';
   }

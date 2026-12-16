@@ -227,3 +227,4 @@ header .score{cursor:pointer}
 .hist td:nth-child(2){color:var(--us)} .hist td:nth-child(3){color:var(--them)} .hist td.muted{color:var(--muted)}
 .hist tfoot td{font-weight:800;font-size:17px;border-bottom:0;padding-top:10px}
 .hist th:first-child,.hist td:first-child{text-align:left;color:var(--ink)}
+.re-total.them{color:var(--them)}
