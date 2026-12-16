@@ -70,7 +70,8 @@ function renderMaraBoard(){
   M.live=items.filter(it=>it.chip===undefined).map(({x,y,w,h,a,b,v,k})=>({x,y,w,h,a,b,v,k})); M.liveN=G.line.length;
   // tile size: fit this round if we can; if the line is too long, follow the newest tile
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; items.forEach(it=>{ x0=Math.min(x0,it.x); y0=Math.min(y0,it.y); x1=Math.max(x1,it.x+it.w); y1=Math.max(y1,it.y+it.h); });
-  const u=Math.max(14,Math.min(30,Math.floor(Math.min((W-8)/(x1-x0),(H-8)/(y1-y0)))));
+  // keep tiles at normal-game size; a long line runs off screen and the view follows the newest tile
+  const u=Math.max(26,Math.min(30,Math.floor(Math.min((W-8)/(x1-x0),(H-8)/(y1-y0)))));
   let cx=(x0+x1)/2, cy=(y0+y1)/2;
   if((x1-x0)*u>W-8||(y1-y0)*u>H-8){ const last=items.find(it=>it.chip===undefined&&it.k===G.lastIdx)||anc;
     const lx=last.x+last.w/2, ly=last.y+last.h/2, hw=(W/2-30)/u, hh=(H/2-30)/u;
@@ -81,7 +82,15 @@ function renderMaraBoard(){
   for(const p of M.path){ if(p.skip) continue; const age=M.step-p.step; const op=Math.max(.22,.72-.14*(age-1));
     s+=`<span class="ptile" style="${box(p)};opacity:${op}">${tileSVG(p.a,p.b,p.v,u)}</span>`; }
   for(const it of items){
-    if(it.chip!==undefined) s+=`<span class="end" style="${box(it)}" title="Open end">${it.chip}</span>`;
+    if(it.chip!==undefined){
+      // an open end that's off screen gets a marker pinned to that edge, pointing to it
+      const cx=ox+(it.x+it.w/2)*u, cy=oy+(it.y+it.h/2)*u, m=20;
+      if(cx<m||cx>W-m||cy<m||cy>H-m){
+        const px=Math.min(Math.max(cx,m),W-m), py=Math.min(Math.max(cy,m),H-m);
+        const dir=cy<m?'▲':cy>H-m?'▼':cx<m?'◀':'▶';
+        s+=`<span class="end edge" style="left:${px-22}px;top:${py-15}px" title="Open end, off screen">${dir==='▲'||dir==='◀'?dir+' ':''}${it.chip}${dir==='▼'||dir==='▶'?' '+dir:''}</span>`;
+      } else s+=`<span class="end" style="${box(it)}" title="Open end">${it.chip}</span>`;
+    }
     else s+=`<span class="bt${it.k===G.lastIdx?' last':''}${M.join&&it.k===G.anchor?' joined':''}" style="${box(it)}">${tileSVG(it.a,it.b,it.v,u)}</span>`;
   }
   b.innerHTML=s+'</div>';
@@ -104,8 +113,15 @@ function maraEnds(){
   if(vert) return a[1]<b[1]?{L:'▲ Top end',R:'▼ Bottom end'}:{L:'▼ Bottom end',R:'▲ Top end'};
   return a[0]<b[0]?{L:'◀ Left end',R:'▶ Right end'}:{L:'▶ Right end',R:'◀ Left end'};
 }
+/* Keep the board clear of the seats and the status text on every screen size: the padding follows
+   what the seats and HUD actually measure, not a fixed guess. */
+function fitBoardPad(){
+  const b=$('board'), w=id=>{const e=$(id);return e&&e.innerHTML?e.offsetWidth:0}, h=id=>{const e=$(id);return e&&e.innerHTML?e.offsetHeight:0};
+  const side=Math.max(34,w('s1')+8,w('s3')+8), top=Math.max(30,h('s2')+8), hud=$('hud'), bot=Math.max(48,(hud?hud.offsetHeight:0)+6);
+  b.style.padding=`${top}px ${side}px ${bot}px`;
+}
 function renderBoard(){
-  const b=$('board');
+  const b=$('board'); fitBoardPad();
   if(G&&G.mara&&G.line.length){ renderMaraBoard(); return; }
   if(!G||!G.line.length){ b.innerHTML=`<div class="empty">${G&&G.phase==='play'?`${nmH(G.turn)} to open${G.useSixSix?' with the 6/6':''}`:''}</div>`; return; }
   const cs=getComputedStyle(b);
@@ -132,7 +148,13 @@ const TURN_MS=60000; // online: a human gets 60s per move before it is played fo
 let lastToast=null,toastT=null,turnStart=0;
 function showToast(txt,cls){
   const el=$('toast'); if(!el) return;
-  el.textContent=txt; el.className=cls||''; el.style.top=($('board').offsetTop+38)+'px';
+  el.textContent=txt; el.className=cls||'';
+  // Sit beside the partner's seat (top-left, or top-right if the left side is too narrow), never over the tiles.
+  const s2=$('s2'), tb=$('table').getBoundingClientRect(), r=s2.getBoundingClientRect();
+  el.style.left=el.style.right='auto';
+  const tw=el.offsetWidth, leftRoom=r.left-tb.left-12, rightRoom=tb.right-r.right-12;
+  if(tw<=leftRoom||leftRoom>=rightRoom) el.style.left='8px'; else el.style.right='8px';
+  el.style.top=Math.max(2,r.top-tb.top+(r.height-el.offsetHeight)/2)+'px';
   clearTimeout(toastT); void el.offsetWidth; el.classList.add('show');
   toastT=setTimeout(()=>el.classList.remove('show'),1500);
 }
@@ -278,7 +300,7 @@ function render(){
   hand.forEach((t,i)=>{
     const bt=document.createElement('button'); bt.className='ht';
     const c=i-(n-1)/2,k=c/half, ang=k*Math.min(22,n*3.2), y=k*k*14-(selIdx===i?20:0);
-    bt.style.left=`calc(50% + ${c*spacing-TW/2}px)`; bt.style.transform=`translateY(${y}px) rotate(${ang}deg)`; bt.style.zIndex=i+1;
+    bt.style.left=`calc(50% + ${c*spacing-TW/2}px)`; bt.style.width=TW+'px'; bt.style.height=2*TW+'px'; bt.style.transform=`translateY(${y}px) rotate(${ang}deg)`; bt.style.zIndex=i+1;
     if(myTurn) bt.classList.add(playable.has(i)?'ok':'dim');
     if(selIdx===i) bt.classList.add('sel');
     if(G.recv&&G.recv.seat===me&&tkey(G.recv.tile)===tkey(t)) bt.classList.add('new');
