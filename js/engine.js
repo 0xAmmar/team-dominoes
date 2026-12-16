@@ -111,15 +111,15 @@ function schedule(){
   const seq=G.seq;
   if(G.phase==='play'){
     const p=G.turn, mv=legal(p);
-    if(G.ctrl[p]==='b'||!mv.length) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='play') return;
+    if(G.ctrl[p]==='b'||!mv.length) setTimeout(()=>{ if(!G||G.seq!==seq||G.phase!=='play') return;
       const m=legal(p); if(!m.length) handlePass(p); else { const c=aiPlay(p,m); doPlay(p,c.i,c.side); } }, delay());
-    else if(NET) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='play') return;   // AFK: after 60s a bot takes over the seat
+    else if(NET) setTimeout(()=>{ if(!G||G.seq!==seq||G.phase!=='play') return;   // AFK: after 60s a bot takes over the seat
       G.ctrl[p]='b'; addLog(`${G.names[p]} ran out of time — a bot plays for them until they're back.`);
       const m=legal(p); if(!m.length){ handlePass(p); return; }
       const c=aiPlay(p,m); doPlay(p,c.i,c.side); }, TURN_MS);
   } else if(G.phase==='give'){
-    if(G.ctrl[G.giver]==='b') setTimeout(()=>{ if(G.seq!==seq||G.phase!=='give') return; doGive(G.giver,G.receiver,aiGive(G.giver)); }, delay()+1300);
-    else if(NET) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='give') return;
+    if(G.ctrl[G.giver]==='b') setTimeout(()=>{ if(!G||G.seq!==seq||G.phase!=='give') return; doGive(G.giver,G.receiver,aiGive(G.giver)); }, delay()+1300);
+    else if(NET) setTimeout(()=>{ if(!G||G.seq!==seq||G.phase!=='give') return;
       G.ctrl[G.giver]='b'; addLog(`${G.names[G.giver]} ran out of time — a bot plays for them until they're back.`); doGive(G.giver,G.receiver,aiGive(G.giver)); }, TURN_MS);
   }
 }

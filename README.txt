@@ -12,9 +12,9 @@ The game has to be on a website so friends can open it. Free and easy options:
                     Deploy from branch "main". Link: https://YOURNAME.github.io/REPO/
 
 Then:
-  1. You open the link, tap "Play online", enter your name, "Create a table".
-  2. Send friends the link and the 4-letter code.
-  3. They tap "Play online" > "Join table" and enter the code.
+  1. Open the game, tap "Play with friends", enter your name, "Create a table".
+  2. In the lobby tap WhatsApp, Share or Copy link and send it to your friends.
+  3. They tap the link, enter their name and tap "Join table" (or join with the 4-letter code).
   4. Pick seats (partners sit opposite), choose a mode, tap "Start game".
      Empty seats are played by the computer.
 
@@ -34,6 +34,7 @@ Project structure
   js/render.js            drawing the table, hands, board and round-end screen
   js/online.js            online tables: host/guest logic, seats, reconnects
   js/transport.js         PeerJS connection layer (incl. TURN relay settings)
-  js/menus.js             menus, rules, create/join screens, lobby
+  js/menus.js             in-game menu, rules, lobby, connection messages
+  js/home.js              home screen, settings, invite links (?t=CODE) and sharing
   js/main.js              start-up
   The scripts share one global scope, so their order in index.html matters.
