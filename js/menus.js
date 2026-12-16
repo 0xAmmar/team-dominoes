@@ -2,16 +2,16 @@
 const RULES_TEAM=`<h2>Team rules</h2>
   <h3>Setup</h3><ul><li>Two teams; partners sit opposite. Double-six set, 7 tiles each, no draw pile.</li><li>The 0/0 is worth 20; every other tile is worth its pips. No signalling.</li></ul>
   <h3>Reshuffle</h3><ul><li>Anyone holding 5+ tiles with the same number must declare it before play; everything is redealt. 4 is allowed. The game checks this automatically.</li></ul>
-  <h3>Starting</h3><ul><li>Round 1: the 6/6 holder opens with the 6/6. Later rounds: last round's winner opens with any tile.</li></ul>
+  <h3>Starting</h3><ul><li>Round 1: the 6/6 holder opens with the 6/6. Later rounds: the player who went out opens with any tile. After a locked round, the player who locked it opens.</li></ul>
   <h3>Playing</h3><ul><li>Match an open end. Doubles don't branch. No take-backs.</li></ul>
   <h3>The Give Rule</h3><ul><li>Can't play? You don't draw — the player before you gives you a tile of their choice, and your turn passes.</li><li>Giving away your last tile ends the round (your team wins it).</li></ul>
-  <h3>Locked round</h3><ul><li>4 passes in a row: lower team total wins. A tie is replayed with no score.</li></ul>
-  <h3>Scoring</h3><ul><li>Winners score the losing team's remaining tiles.</li><li>A team's first score must be 20+ to open its count; otherwise it scores 0.</li><li>First to 151 wins.</li></ul>`;
+  <h3>Locked round</h3><ul><li>4 passes in a row: the lower team total wins, and the other team adds its own total to its score. A tie is replayed with no score. Either way, the player who locked it starts the next round.</li></ul>
+  <h3>Scoring</h3><ul><li>The losing team adds the pips left in its own hands to its score. The winning team adds nothing.</li><li>A team's first points must be 20+ to open its count; otherwise they don't count.</li><li>The first team to reach 151 loses.</li></ul>`;
 const RULES_NORMAL=`<h2>Normal dominoes</h2>
   <h3>Setup</h3><ul><li>Two teams; partners sit opposite. Double-six set, 7 tiles each, no draw pile. Every tile is worth its pips (0/0 = 0).</li></ul>
-  <h3>Play</h3><ul><li>Round 1: the 6/6 holder opens with the 6/6. Later rounds: last round's winner opens with any tile.</li><li>Match an open end. If you can't play, you pass.</li></ul>
-  <h3>Ending</h3><ul><li>First player out wins the round for their team. If all four pass in a row, the lower team total wins; a tie is replayed.</li></ul>
-  <h3>Scoring</h3><ul><li>Winners score the pips left in the losing team's hands. First to 151 wins.</li></ul>`;
+  <h3>Play</h3><ul><li>Round 1: the 6/6 holder opens with the 6/6. Later rounds: the player who went out opens with any tile; after a locked round, the player who locked it opens.</li><li>Match an open end. If you can't play, you pass.</li></ul>
+  <h3>Ending</h3><ul><li>First player out wins the round for their team. If all four pass in a row, the lower team total wins and the other team adds its own total; a tie is replayed.</li></ul>
+  <h3>Scoring</h3><ul><li>The losing team adds the pips left in its own hands to its score. The winning team adds nothing.</li><li>The first team to reach 151 loses.</li></ul>`;
 function openMenu(v){menuView=v;renderMenu();}
 // stop a game against the computer (pending bot moves see the phase change and do nothing)
 function quitLocal(){ if(G&&!NET){ G.phase='idle'; G=null; me=0; render(); } }
@@ -55,6 +55,15 @@ function renderMenu(){
     h=`<h2>Couldn't connect</h2><p>Check your internet connection and try again.</p><div class="col"><button class="btn" data-a="leaveback">Back</button></div>`;
   } else if(menuView==='hostgone'){
     h=`<h2>The host left</h2><p>The game was running on the host's phone, so it has stopped.</p><div class="col"><button class="btn" data-a="leaveback">Back to menu</button></div>`;
+  } else if(menuView==='history'){
+    const my=TEAM(Math.max(me,0)), hs=(G&&G.history)||[];
+    const team=t=>G?`${esc(nm(t))} and ${esc(nm(t+2))}`:'';
+    const cell=(e,t)=>(e.l!=null?e.l:1-e.w)===t?(e.stayed?'0 <small>closed</small>':`+${e.awarded}`):'';
+    const rows=hs.map(e=>e.tie?`<tr><td>${e.r} <small>locked</small></td><td colspan="2" class="muted">Tied, replayed</td></tr>`
+      :`<tr><td>${e.r}${e.type==='locked'?' <small>locked</small>':''}</td><td>${cell(e,my)}</td><td>${cell(e,1-my)}</td></tr>`).join('');
+    h=`<h2>Score history</h2><p class="muted sub" style="margin-top:0">Points count against you. First team to ${TARGET} loses.</p>`+(hs.length?`<table class="hist"><thead><tr><th>Round</th><th>Your team<small>${team(my)}</small></th><th>Other team<small>${team(1-my)}</small></th></tr></thead>
+      <tbody>${rows}</tbody><tfoot><tr><td>Total</td><td>${G.scores[my]}</td><td>${G.scores[1-my]}</td></tr></tfoot></table>`:'<p class="muted">No rounds finished yet.</p>')
+      +`<div class="col"><button class="btn alt" data-a="close">Close</button></div>`;
   } else if(menuView==='rules'){
     h=(isTeam()?RULES_TEAM:RULES_NORMAL)+`<div class="col"><button class="btn alt" data-a="close">Close</button></div>`;
   }

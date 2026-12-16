@@ -265,6 +265,14 @@ function handsHTML(T){
   });
   return s;
 }
+// the line under a locked round: who wins, who locked it and who starts next
+function lockNote(r){
+  const who=nmH(r.tie?r.locker:r.starter);
+  if(r.tie) return G.useSixSix?`Equal totals, so the round is replayed. The 6/6 holder starts again.`:`Equal totals, so the round is replayed. ${who} locked it and starts again.`;
+  const my=TEAM(Math.max(me,0)), sc=r.w===my?`The other team gets +${r.awarded}.`:`Your team gets +${r.awarded}.`;
+  if(r.over) return `The lower total wins. ${sc} ${r.w===my?'The other team':'Your team'} reached ${G.scores[r.l]}, so ${r.w===my?'your team wins':'the other team wins'}.`;
+  return `The lower total wins. ${sc} ${who} locked it and starts the next round.`;
+}
 function renderOverlay(){
   const m=$('modal');
   if(!G||(G.phase!=='declare'&&G.phase!=='roundEnd')){ m.classList.remove('show'); return; }
@@ -276,9 +284,29 @@ function renderOverlay(){
       <div class="rhand">${G.hands[r.p].map(t=>tileSVG(t[0],t[1],true,18)).join('')}</div><p>All tiles are reshuffled and redealt.</p>`;
     btn='Redeal';
   } else {
-    const tiles=[...G.hands[my],...G.hands[my+2]];
-    h=`<div class="re"><div class="re-tiles">${tiles.length?tiles.map(t=>tileSVG(t[0],t[1],true,26)).join(''):'<span class="muted">No tiles left</span>'}</div>
-      <div class="re-total">${sumHand(tiles)}</div><p class="re-lab">points left in your team's hands</p></div>`;
+    const teamTiles=t=>[...G.hands[t],...G.hands[t+2]];
+    const tilesHTML=ts=>ts.length?ts.map(t=>tileSVG(t[0],t[1],true,24)).join(''):'<span class="muted">No tiles left</span>';
+    const won=!r.tie&&r.w===my, what=r.over?'game':'round';
+    if(r.type==='locked'){
+      // locked: both teams' tiles and totals, the lower total wins
+      const head=r.tie?'Locked round, tied':won?`Your team won the locked ${what}`:`Your team lost the locked ${what}`;
+      const block=(t,label)=>`<div class="lk ${!r.tie&&r.w===t?'win':''}"><div class="lk-top"><span>${label}</span><b>${r.T[t]}</b></div><div class="re-tiles sm">${tilesHTML(teamTiles(t))}</div></div>`;
+      h=`<div class="re"><h2 class="re-head ${r.tie?'tie':won?'won':'lost'}">${head}</h2>
+        ${block(my,'Your team')}${block(1-my,'Other team')}
+        <p class="re-lab">${lockNote(r)}</p></div>`;
+    } else {
+      // normal finish: winners see the other team's tiles, losers see their own
+      const shown=won?1-my:my;
+      // each player's remaining tiles under their name
+      const player=p=>`<div class="lk"><div class="lk-top"><span>${nmH(p)}</span><b>${sumHand(G.hands[p])}</b></div><div class="re-tiles sm">${tilesHTML(G.hands[p])}</div></div>`;
+      h=`<div class="re"><h2 class="re-head ${won?'won':'lost'}">${won?`Your team won the ${what}`:`Your team lost the ${what}`}</h2>
+        <p class="re-lab">${won?'The other team\'s tiles':'Your team\'s tiles'}</p>
+        ${player(shown)}${player(shown+2)}
+        <div class="re-total ${won?'':'them'}">+${r.awarded}</div>
+        <p class="re-lab">${won?'added to their score':'added to your score'}</p>
+        ${r.stayed?`<p class="re-lab">${won?'Their':'Your'} count needs 20 to open, so the ${r.pts} points don't count.</p>`:''}
+        ${r.over?`<p class="re-lab">${won?`The other team reached ${G.scores[r.l]}, so your team wins.`:`Your team reached ${G.scores[r.l]}, so the other team wins.`}</p>`:''}</div>`;
+    }
     btn=r.tie?'Replay round':r.over?'New game':'Next round';
   }
   h+=`<div class="center">${canAdv?`<button class="btn" id="advBtn" ${pending?'disabled':''}>${btn}</button>`:'<span class="muted">Waiting for players…</span>'}</div>`;

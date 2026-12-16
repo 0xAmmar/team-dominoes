@@ -1,6 +1,6 @@
 /* ================= engine (local game or online host) ================= */
 function createGame(mode,names,ctrl){
-  G={mode,names,ctrl,scores:[0,0],open:[false,false],round:0,useSixSix:true,starter:0,hands:[[],[],[],[]],line:[],L:null,R:null,
+  G={mode,names,ctrl,scores:[0,0],open:[false,false],round:0,history:[],lastPlayer:null,useSixSix:true,starter:0,hands:[[],[],[],[]],line:[],L:null,R:null,
      turn:0,passes:0,phase:'idle',giver:null,receiver:null,log:[],lastIdx:null,replay:false,flags:['','','',''],result:null,recv:null,seq:0};
   startRound();
 }
@@ -29,7 +29,7 @@ function legal(p){
   return m;
 }
 function doPlay(p,i,side,slam){
-  const t=G.hands[p].splice(i,1)[0]; G.slam=!!slam;
+  const t=G.hands[p].splice(i,1)[0]; G.slam=!!slam; G.lastPlayer=p;
   if(!G.line.length){G.line.push([t[0],t[1]]);G.lastIdx=0;G.anchor=0;}
   else if(side==='L'){G.line.unshift(t[1]===G.L?[t[0],t[1]]:[t[1],t[0]]);G.lastIdx=0;G.anchor=(G.anchor||0)+1;}
   else {G.line.push(t[0]===G.R?[t[0],t[1]]:[t[1],t[0]]);G.lastIdx=G.line.length-1;}
@@ -61,18 +61,28 @@ function doGive(g,r,i){
 }
 function endRound(info){
   const T=[sumHand(G.hands[0])+sumHand(G.hands[2]), sumHand(G.hands[1])+sumHand(G.hands[3])];
-  let w,winner;
+  if(!G.history) G.history=[];
+  let w,winner,starter;
   if(info.type==='locked'){
-    if(T[0]===T[1]){ G.phase='roundEnd'; G.result={type:'locked',tie:true,T}; G.replay=true; commit(); return; }
-    w=T[0]<T[1]?0:1; winner=sumHand(G.hands[w])<=sumHand(G.hands[w+2])?w:w+2;
-  } else { winner=info.winner; w=TEAM(winner); }
-  const pts=T[1-w]; let awarded=pts, opened=false, stayed=false;
-  if(isTeam()&&!G.open[w]){ if(pts>=20){G.open[w]=true;opened=true;} else {awarded=0;stayed=true;} }
-  G.scores[w]+=awarded;
-  G.useSixSix=false; G.starter=winner; G.replay=false;
+    // whoever locked the round (played the last tile) starts the next one, whichever team wins
+    const locker=G.lastPlayer!=null?G.lastPlayer:G.starter;
+    if(T[0]===T[1]){
+      G.phase='roundEnd'; G.result={type:'locked',tie:true,T,locker};
+      if(!G.useSixSix) G.starter=locker;
+      G.replay=true; G.history.push({r:G.round,tie:true,T}); addLog(`Locked with ${T[0]} each — the round is replayed.`);
+      commit(); return;
+    }
+    w=T[0]<T[1]?0:1; winner=locker; starter=locker;
+  } else { winner=info.winner; w=TEAM(winner); starter=winner; }
+  // scores count against you: the losing team adds the pips left in its own hands
+  const l=1-w, pts=T[l]; let awarded=pts, opened=false, stayed=false;
+  if(isTeam()&&!G.open[l]){ if(pts>=20){G.open[l]=true;opened=true;} else {awarded=0;stayed=true;} }
+  G.scores[l]+=awarded;
+  G.useSixSix=false; G.starter=starter; G.replay=false;
   G.phase='roundEnd';
-  G.result={type:info.type,winner,w,T,pts,awarded,opened,stayed,over:G.scores[w]>=TARGET};
-  addLog(`${G.names[winner]}'s team won the round (+${awarded}).`);
+  G.result={type:info.type,winner,w,l,T,pts,awarded,opened,stayed,starter,over:G.scores[l]>=TARGET};
+  G.history.push({r:G.round,w,l,type:info.type,awarded,stayed,T,scores:[...G.scores]});
+  addLog(`${G.names[w]} and ${G.names[w+2]} won the round; ${G.names[l]} and ${G.names[l+2]} get +${awarded}.`);
   commit();
 }
 function advance(){

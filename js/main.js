@@ -6,6 +6,7 @@ $('moreBtn').onclick=e=>{ e.stopPropagation(); $('more').classList.toggle('show'
 document.addEventListener('click',e=>{ if(e.target.id!=='speedBtn'&&!e.target.closest('#moreBtn')) $('more').classList.remove('show'); });
 window.addEventListener('resize',()=>{ if(G) render(); });
 loadSettings();
+document.querySelectorAll('header .score').forEach(el=>{ el.setAttribute('role','button'); el.setAttribute('aria-label','Score history'); el.onclick=()=>{ if(G) openMenu('history'); }; });
 addDeco($('home')); addDeco($('menu'));
 inviteCode=readInvite();
 render(); showHome(inviteCode?'invite':'main');
