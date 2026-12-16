@@ -83,23 +83,23 @@ function renderHome(){
   let h='';
   if(homeView==='main'){
     h=`<div class="logo">${tileSVG(6,6,true,34)}${tileSVG(3,5,true,34)}</div>
-      <h1 class="title">DOMINOES</h1><p class="tagline">Team play · Give rule · First to 151</p>
-      ${name?`<button class="namechip" data-h="name">Playing as <b>${esc(name)}</b> <span aria-hidden="true">✎</span></button>`:''}
+      <h1 class="title">DOMINOES</h1><p class="tagline">Play in teams of two. First team to 151 wins.</p>
+      ${name?`<p class="namechip">Playing as <b>${esc(name)}</b> <button class="hlink sm" data-h="name">Change</button></p>`:''}
       <div class="hcol">
-        <button class="hbtn primary" data-h="friends"><span class="ic">${ICONS.friends}</span><span><b>Play with friends</b><small>Everyone on their own phone</small></span></button>
-        <button class="hbtn" data-h="computer"><span class="ic">${ICONS.bot}</span><span><b>Play vs computer</b><small>You and a bot partner against two bots</small></span></button>
+        <button class="hbtn primary" data-h="friends"><span class="ic">${ICONS.friends}</span><b>Play with friends</b></button>
+        <button class="hbtn" data-h="computer"><span class="ic">${ICONS.bot}</span><b>Play vs computer</b></button>
       </div>
-      <div class="hrow"><button class="hlink" data-h="rules">How to play</button><span class="dot">·</span><button class="hlink" data-h="settings">Settings</button></div>`;
+      <div class="hrow"><button class="hlink" data-h="rules">How to play</button><button class="hlink" data-h="settings">Settings</button></div>`;
   } else if(homeView==='computer'){
     h=`${back}<h2>Play vs computer</h2><p class="sub muted">Choose the rules:</p>
       <div class="hcol">
-        <button class="hbtn primary" data-h="local-team"><span class="ic">${ICONS.team}</span><span><b>Team rules</b><small>Give rule · 0/0 = 20 · open with 20 · reshuffle</small></span></button>
-        <button class="hbtn" data-h="local-normal"><span class="ic">${ICONS.normal}</span><span><b>Normal</b><small>Classic block game · pass if you can't play</small></span></button>
+        <button class="hbtn primary" data-h="local-team"><span class="ic">${ICONS.team}</span><span><b>Team rules</b><small>Can't play? The player before you gives you a tile.</small></span></button>
+        <button class="hbtn" data-h="local-normal"><span class="ic">${ICONS.normal}</span><span><b>Normal</b><small>Can't play? You pass.</small></span></button>
       </div>`;
   } else if(homeView==='friends'){
     h=`${back}<h2>Play with friends</h2>
       ${nameField('Your name')}
-      <div class="hcol"><button class="hbtn primary" data-h="create" ${netOK?'':'disabled'}><span class="ic">${ICONS.create}</span><span><b>Create a table</b><small>Pick the rules, then invite your friends</small></span></button></div>
+      <div class="hcol"><button class="hbtn primary" data-h="create" ${netOK?'':'disabled'}><span class="ic">${ICONS.create}</span><b>Create a table</b></button></div>
       <div class="or"><span>or join a friend's table</span></div>
       <div class="joinrow"><input class="txt code-in" id="hCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off">
         <button class="btn" data-h="join" ${netOK?'':'disabled'}>Join</button></div>
@@ -107,15 +107,15 @@ function renderHome(){
   } else if(homeView==='newtable'){
     h=`<button class="hback" data-h="friends" aria-label="Back">‹ Back</button><h2>New table</h2><p class="sub muted">Which rules will you play?</p>
       <div class="hcol">
-        <button class="hbtn primary" data-h="create-team"><span class="ic">${ICONS.team}</span><span><b>Team rules</b><small>Give rule · 0/0 = 20 · open with 20 · reshuffle</small></span></button>
-        <button class="hbtn" data-h="create-normal"><span class="ic">${ICONS.normal}</span><span><b>Normal</b><small>Classic block game · pass if you can't play</small></span></button>
+        <button class="hbtn primary" data-h="create-team"><span class="ic">${ICONS.team}</span><span><b>Team rules</b><small>Can't play? The player before you gives you a tile.</small></span></button>
+        <button class="hbtn" data-h="create-normal"><span class="ic">${ICONS.normal}</span><span><b>Normal</b><small>Can't play? You pass.</small></span></button>
       </div><p class="err center" id="hErr"></p>`;
   } else if(homeView==='invite'){
     h=`<div class="logo small">${tileSVG(6,6,true,26)}${tileSVG(3,5,true,26)}</div>
       <h2 class="center">You're invited!</h2>
-      <p class="center sub muted" style="margin-bottom:2px">Table</p><div class="center"><span class="code big">${inviteCode}</span></div>
+      <p class="center invcode">Table <span class="code big">${inviteCode}</span></p>
       ${nameField('Your name')}
-      <div class="hcol"><button class="hbtn primary" data-h="invite-join" ${netOK?'':'disabled'}><span class="ic">${ICONS.join}</span><span><b>Join table ${inviteCode}</b><small>You'll pick your seat next</small></span></button>
+      <div class="hcol"><button class="hbtn primary" data-h="invite-join" ${netOK?'':'disabled'}><span class="ic">${ICONS.join}</span><b>Join table ${inviteCode}</b></button>
         <button class="hlink" data-h="invite-no">Not now</button></div>
       ${netNote}<p class="err center" id="hErr"></p>`;
   } else if(homeView==='name'){

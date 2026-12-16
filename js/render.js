@@ -209,7 +209,7 @@ function render(){
   }
   if(spectator) msg='Table is full — you are watching. '+msg;
   st.textContent=msg;
-  $('log').textContent=G.log.slice(-2).join('  •  ');
+  $('log').textContent=G.log.length?G.log[G.log.length-1]:'';
   // my hand (fanned arch)
   const hd=$('hand'); hd.innerHTML='';
   const playable=new Set(myMoves.map(m=>m.i));
@@ -251,7 +251,7 @@ function renderHeader(){
   ot.textContent=oT?'open':'closed'; ot.className='badge'+(oT?' open':'');
   ou.style.display=ot.style.display=isTeam()?'':'none';
   $('rnd').textContent=G?'Round '+G.round:'Dominoes';
-  $('modeLab').textContent=(isTeam()?'Team rules':'Normal')+(NET?` · table ${NET.code}`:'');
+  $('modeLab').textContent=(isTeam()?'Team rules':'Normal')+(NET?`, table ${NET.code}`:'');
   $('speedBtn').style.display=engine()?'':'none';
 }
 function handsHTML(T){
@@ -278,7 +278,7 @@ function renderOverlay(){
   } else {
     const tiles=[...G.hands[my],...G.hands[my+2]];
     h=`<div class="re"><div class="re-tiles">${tiles.length?tiles.map(t=>tileSVG(t[0],t[1],true,26)).join(''):'<span class="muted">No tiles left</span>'}</div>
-      <div class="re-total">${sumHand(tiles)}</div><div class="re-lab">Total</div></div>`;
+      <div class="re-total">${sumHand(tiles)}</div><p class="re-lab">points left in your team's hands</p></div>`;
     btn=r.tie?'Replay round':r.over?'New game':'Next round';
   }
   h+=`<div class="center">${canAdv?`<button class="btn" id="advBtn" ${pending?'disabled':''}>${btn}</button>`:'<span class="muted">Waiting for players…</span>'}</div>`;
