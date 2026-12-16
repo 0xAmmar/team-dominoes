@@ -72,6 +72,13 @@ const ICONS={
   join:ic('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9.5 16.5 14 12 9.5 7.5"/><path d="M14 12H3.5"/>'),
 };
 
+// the logo: "Domino: Tasleem" etched into one domino, English on one half, Arabic on the other
+function brandHTML(small){
+  return `<h1 class="brand${small?' sm':''}" aria-label="Domino: Tasleem"><span class="bt" aria-hidden="true">
+    <span class="bh"><span class="be">DOMINO</span><span class="be red">TASLEEM</span></span>
+    <span class="bline"></span><span class="bpin"></span>
+    <span class="bh ar" lang="ar" dir="rtl"><span class="be">دومينو</span><span class="be red">تسليم</span></span></span></h1>`;
+}
 /* ---- rendering ---- */
 function nameField(label){
   return `<label class="hlab" for="hName">${label}</label><input class="txt" id="hName" maxlength="16" placeholder="Your name" autocomplete="nickname" value="${esc(myName())}">`;
@@ -82,8 +89,7 @@ function renderHome(){
   const netNote=ROOM===undefined?'<p class="sub muted center">Connecting…</p>':(!ROOM?'<p class="err center">Online play needs an internet connection.</p>':'');
   let h='';
   if(homeView==='main'){
-    h=`<div class="logo">${tileSVG(6,6,true,34)}${tileSVG(3,5,true,34)}</div>
-      <h1 class="title">DOMINOES</h1><p class="tagline">Play in teams of two. Reach 151 and your team loses.</p>
+    h=`${brandHTML()}<p class="tagline">Play in teams of two. Reach 151 and your team loses.</p>
       ${name?`<p class="namechip">Playing as <b>${esc(name)}</b> <button class="hlink sm" data-h="name">Change</button></p>`:''}
       <div class="hcol">
         <button class="hbtn primary" data-h="friends"><span class="ic">${ICONS.friends}</span><b>Play with friends</b></button>
@@ -111,7 +117,7 @@ function renderHome(){
         <button class="hbtn" data-h="create-normal"><span class="ic">${ICONS.normal}</span><span><b>Normal</b><small>Can't play? You pass.</small></span></button>
       </div><p class="err center" id="hErr"></p>`;
   } else if(homeView==='invite'){
-    h=`<div class="logo small">${tileSVG(6,6,true,26)}${tileSVG(3,5,true,26)}</div>
+    h=`${brandHTML(true)}
       <h2 class="center">You're invited!</h2>
       <p class="center invcode">Table <span class="code big">${inviteCode}</span></p>
       ${nameField('Your name')}
