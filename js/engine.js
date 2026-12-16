@@ -1,0 +1,145 @@
+/* ================= engine (local game or online host) ================= */
+function createGame(mode,names,ctrl){
+  G={mode,names,ctrl,scores:[0,0],open:[false,false],round:0,useSixSix:true,starter:0,hands:[[],[],[],[]],line:[],L:null,R:null,
+     turn:0,passes:0,phase:'idle',giver:null,receiver:null,log:[],lastIdx:null,replay:false,flags:['','','',''],result:null,recv:null,seq:0};
+  startRound();
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const sortHand=h=>h.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);
+function addLog(m){G.log.push(m); if(G.log.length>30)G.log.shift();}
+function startRound(){
+  if(!G.replay) G.round++;
+  const set=[];for(let a=0;a<=6;a++)for(let b=a;b<=6;b++)set.push([a,b]);
+  shuffle(set); G.hands=[0,1,2,3].map(p=>sortHand(set.slice(p*7,p*7+7)));
+  Object.assign(G,{line:[],L:null,R:null,anchor:0,passes:0,lastIdx:null,flags:['','','',''],result:null,recv:null,giver:null,receiver:null});
+  if(isTeam()) for(let p=0;p<4;p++) for(let n=0;n<=6;n++){
+    const c=G.hands[p].filter(t=>has(t,n)).length;
+    if(c>=5){ G.phase='declare'; G.result={p,n,c}; addLog(`${G.names[p]} declared ${c} tiles with ${n} — reshuffle.`); commit(); return; }
+  }
+  G.replay=false;
+  if(G.useSixSix) G.starter=G.hands.findIndex(h=>h.some(t=>t[0]===6&&t[1]===6));
+  G.turn=G.starter; G.phase='play';
+  addLog(`Round ${G.round}: ${G.names[G.starter]} opens${G.useSixSix?' with the 6/6':''}.`);
+  commit();
+}
+function legal(p){
+  const h=G.hands[p],m=[]; if(!h) return m;
+  if(!G.line.length){ h.forEach((t,i)=>{ if(!G.useSixSix||(t[0]===6&&t[1]===6)) m.push({i,side:'R'}); }); return m; }
+  h.forEach((t,i)=>{ if(has(t,G.L)) m.push({i,side:'L'}); if(has(t,G.R)&&G.L!==G.R) m.push({i,side:'R'}); });
+  return m;
+}
+function doPlay(p,i,side,slam){
+  const t=G.hands[p].splice(i,1)[0]; G.slam=!!slam;
+  if(!G.line.length){G.line.push([t[0],t[1]]);G.lastIdx=0;G.anchor=0;}
+  else if(side==='L'){G.line.unshift(t[1]===G.L?[t[0],t[1]]:[t[1],t[0]]);G.lastIdx=0;G.anchor=(G.anchor||0)+1;}
+  else {G.line.push(t[0]===G.R?[t[0],t[1]]:[t[1],t[0]]);G.lastIdx=G.line.length-1;}
+  G.L=G.line[0][0]; G.R=G.line[G.line.length-1][1];
+  G.passes=0; G.flags[p]=''; if(G.recv&&G.recv.seat===p) G.recv=null;
+  addLog(`${G.names[p]} played ${t[0]}/${t[1]}.`);
+  if(!G.hands[p].length){ endRound({type:'domino',winner:p}); return; }
+  // Deadlock: both ends show the same number and all seven tiles with it are down — nobody can ever play.
+  if(G.L===G.R&&G.line.filter(x=>has(x,G.L)).length>=7){ addLog(`All seven ${G.L}s are on the board — locked.`); endRound({type:'locked'}); return; }
+  G.turn=(p+1)%4; commit();
+}
+function handlePass(p){
+  G.passes++; G.flags[p]='passed';
+  if(G.passes>=4){ addLog(`${G.names[p]} couldn't play — 4 passes in a row.`); endRound({type:'locked'}); return; }
+  if(!isTeam()){ addLog(`${G.names[p]} passed.`); G.turn=(p+1)%4; commit(); return; }
+  const g=(p+3)%4;
+  G.phase='give'; G.giver=g; G.receiver=p;
+  addLog(`${G.names[p]} couldn't play — ${G.names[g]} gives a tile.`);
+  commit();
+}
+function doGive(g,r,i){
+  const t=G.hands[g].splice(i,1)[0];
+  G.hands[r].push(t); sortHand(G.hands[r]);
+  G.recv={seat:r,tile:t}; G.flags[r]='received';
+  addLog(`${G.names[g]} gave ${G.names[r]} a tile.`);
+  G.phase='play';
+  if(!G.hands[g].length){ endRound({type:'gave',winner:g}); return; }
+  G.turn=(r+1)%4; commit();
+}
+function endRound(info){
+  const T=[sumHand(G.hands[0])+sumHand(G.hands[2]), sumHand(G.hands[1])+sumHand(G.hands[3])];
+  let w,winner;
+  if(info.type==='locked'){
+    if(T[0]===T[1]){ G.phase='roundEnd'; G.result={type:'locked',tie:true,T}; G.replay=true; commit(); return; }
+    w=T[0]<T[1]?0:1; winner=sumHand(G.hands[w])<=sumHand(G.hands[w+2])?w:w+2;
+  } else { winner=info.winner; w=TEAM(winner); }
+  const pts=T[1-w]; let awarded=pts, opened=false, stayed=false;
+  if(isTeam()&&!G.open[w]){ if(pts>=20){G.open[w]=true;opened=true;} else {awarded=0;stayed=true;} }
+  G.scores[w]+=awarded;
+  G.useSixSix=false; G.starter=winner; G.replay=false;
+  G.phase='roundEnd';
+  G.result={type:info.type,winner,w,T,pts,awarded,opened,stayed,over:G.scores[w]>=TARGET};
+  addLog(`${G.names[winner]}'s team won the round (+${awarded}).`);
+  commit();
+}
+function advance(){
+  if(G.phase==='declare'){ G.replay=true; startRound(); return; }
+  if(G.phase!=='roundEnd') return;
+  if(G.result&&G.result.over) createGame(G.mode,G.names,G.ctrl); else startRound();
+}
+/* ---- AI ---- */
+function aiPlay(p,moves){
+  const h=G.hands[p]; let best=moves[0],bs=-1e9;
+  for(const m of moves){
+    const t=h[m.i], rest=h.filter((_,k)=>k!==m.i), cnt=n=>rest.filter(x=>has(x,n)).length;
+    let s=val(t); if(t[0]===t[1]) s+=6;
+    if(G.line.length){
+      const end=m.side==='L'?G.L:G.R, other=m.side==='L'?G.R:G.L, ne=t[0]===end?t[1]:t[0];
+      s+=cnt(ne)*3+(cnt(other)?2:0); if(rest.length&&!cnt(ne)&&!cnt(other)) s-=8;
+    } else s+=(cnt(t[0])+cnt(t[1]))*2;
+    s+=Math.random()*1.5; if(s>bs){bs=s;best=m;}
+  }
+  return best;
+}
+function aiGive(g){
+  const h=G.hands[g]; if(h.length===1) return 0;
+  let bi=0,bs=-1e9;
+  h.forEach((t,i)=>{
+    let s=val(t)*0.6; if(G.line.length&&(has(t,G.L)||has(t,G.R))) s-=25;
+    s-=h.filter((_,k)=>k!==i).filter(x=>has(x,t[0])||has(x,t[1])).length*2; s+=Math.random();
+    if(s>bs){bs=s;bi=i;}
+  });
+  return bi;
+}
+/* ---- turn driver ---- */
+function commit(){ G.seq++; render(); broadcast(); schedule(); }
+function schedule(){
+  if(!engine()||!G) return;
+  const seq=G.seq;
+  if(G.phase==='play'){
+    const p=G.turn, mv=legal(p);
+    if(G.ctrl[p]==='b'||!mv.length) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='play') return;
+      const m=legal(p); if(!m.length) handlePass(p); else { const c=aiPlay(p,m); doPlay(p,c.i,c.side); } }, delay());
+    else if(NET) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='play') return;   // AFK: after 60s a bot takes over the seat
+      G.ctrl[p]='b'; addLog(`${G.names[p]} ran out of time — a bot plays for them until they're back.`);
+      const m=legal(p); if(!m.length){ handlePass(p); return; }
+      const c=aiPlay(p,m); doPlay(p,c.i,c.side); }, TURN_MS);
+  } else if(G.phase==='give'){
+    if(G.ctrl[G.giver]==='b') setTimeout(()=>{ if(G.seq!==seq||G.phase!=='give') return; doGive(G.giver,G.receiver,aiGive(G.giver)); }, delay()+1300);
+    else if(NET) setTimeout(()=>{ if(G.seq!==seq||G.phase!=='give') return;
+      G.ctrl[G.giver]='b'; addLog(`${G.names[G.giver]} ran out of time — a bot plays for them until they're back.`); doGive(G.giver,G.receiver,aiGive(G.giver)); }, TURN_MS);
+  }
+}
+/* ---- actions (from this screen or from a remote player) ---- */
+function validTile(t){return Array.isArray(t)&&t.length===2&&t.every(x=>Number.isInteger(x)&&x>=0&&x<=6);}
+function applyAct(seat,a){
+  if(!G||!a||typeof a!=='object') return;
+  if(G.ctrl[seat]==='b'){ G.ctrl[seat]='h'; addLog(`${G.names[seat]} is back.`); }   // a real action means the human is here again
+  if(a.k==='next'){ advance(); return; }
+  if(!validTile(a.t)) return;
+  const i=G.hands[seat].findIndex(t=>t[0]===a.t[0]&&t[1]===a.t[1]); if(i<0) return;
+  if(a.k==='play'){ if(G.phase!=='play'||G.turn!==seat) return; if(!legal(seat).some(m=>m.i===i&&m.side===a.side)) return; doPlay(seat,i,a.side,a.slam===true); }
+  else if(a.k==='give'){ if(G.phase!=='give'||G.giver!==seat) return; doGive(seat,G.receiver,i); }
+}
+function myAct(a){
+  selKey=null;
+  if(engine()){ applyAct(me,a); return; }
+  if(pending&&a.k!=='next') return;
+  pending=true; NET.actN++;
+  NET.r.presence({act:{...a,n:NET.actN}}).catch(()=>{pending=false;render();});
+  render();
+}
+

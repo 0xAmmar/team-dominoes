@@ -1,14 +1,14 @@
 TEAM DOMINOES
 =============
 
-Play on your own:   open index.html in any browser.
+Play on your own:   open index.html in any browser (keep the css/ and js/ folders next to it).
 
 Play online with friends (no accounts needed):
 The game has to be on a website so friends can open it. Free and easy options:
 
   * Netlify Drop  - go to https://app.netlify.com/drop and drag this whole folder onto the page.
                     You get a link like https://something.netlify.app straight away.
-  * GitHub Pages  - create a repository, upload index.html, then Settings > Pages >
+  * GitHub Pages  - create a repository, upload index.html with the css/ and js/ folders, then Settings > Pages >
                     Deploy from branch "main". Link: https://YOURNAME.github.io/REPO/
 
 Then:
@@ -20,6 +20,20 @@ Then:
 
 Notes
   * The game runs on the phone that created the table - keep it open and the screen on.
-  * Phones connect directly to each other (PeerJS, built into the file). It needs internet;
+  * Phones connect directly to each other (PeerJS, included in js/vendor). It needs internet;
     a few strict mobile or work networks may block the connection - try Wi-Fi if one fails.
   * If someone drops out, a bot plays for them; rejoining with the same code gives the seat back.
+
+Project structure
+  index.html              page layout; loads the files below in this order
+  css/style.css           all styles
+  js/vendor/peerjs.min.js PeerJS 1.5.4 (MIT) - phone-to-phone connections
+  js/core.js              shared helpers, tile values, tile drawing
+  js/engine.js            game rules: deal, play, give rule, scoring, bots, turn driver
+  js/effects.js           comic pop-ups (NO MOVE!, ROUND OVER!)
+  js/render.js            drawing the table, hands, board and round-end screen
+  js/online.js            online tables: host/guest logic, seats, reconnects
+  js/transport.js         PeerJS connection layer (incl. TURN relay settings)
+  js/menus.js             menus, rules, create/join screens, lobby
+  js/main.js              start-up
+  The scripts share one global scope, so their order in index.html matters.
