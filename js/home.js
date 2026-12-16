@@ -55,6 +55,23 @@ function setSpeed(i){
 }
 function loadSettings(){ const i=parseInt(lsGet('domSpeed'),10); if(i>=0&&i<SPEEDS.length) setSpeed(i); }
 
+/* ---- icons: one line-icon set, drawn in the button's own colour ---- */
+const ic=(body)=>`<svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const ICONS={
+  // two partners side by side
+  team:ic('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20v-1a5.5 5.5 0 0 1 11 0v1"/><path d="M10.5 20v-1a5.5 5.5 0 0 1 11 0v1"/>'),
+  // one domino tile
+  normal:ic('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M7 12h10"/><circle cx="12" cy="7.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="15" r="1.1" fill="currentColor" stroke="none"/><circle cx="14" cy="18" r="1.1" fill="currentColor" stroke="none"/>'),
+  // a small group: three people
+  friends:ic('<circle cx="12" cy="7.5" r="3"/><path d="M6.5 20v-.5a5.5 5.5 0 0 1 11 0v.5"/><circle cx="4.8" cy="9.5" r="2.2"/><path d="M1.5 18.5a3.8 3.8 0 0 1 4.2-3.6"/><circle cx="19.2" cy="9.5" r="2.2"/><path d="M22.5 18.5a3.8 3.8 0 0 0-4.2-3.6"/>'),
+  // robot head
+  bot:ic('<rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="3.5" r="1"/><circle cx="9.2" cy="13.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.8" cy="13.2" r="1.2" fill="currentColor" stroke="none"/><path d="M9.5 16.8h5"/><path d="M2.5 12.5v3M21.5 12.5v3"/>'),
+  // plus in a circle
+  create:ic('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+  // arrow going in
+  join:ic('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9.5 16.5 14 12 9.5 7.5"/><path d="M14 12H3.5"/>'),
+};
+
 /* ---- rendering ---- */
 function nameField(label){
   return `<label class="hlab" for="hName">${label}</label><input class="txt" id="hName" maxlength="16" placeholder="Your name" autocomplete="nickname" value="${esc(myName())}">`;
@@ -69,20 +86,20 @@ function renderHome(){
       <h1 class="title">DOMINOES</h1><p class="tagline">Team play · Give rule · First to 151</p>
       ${name?`<button class="namechip" data-h="name">Playing as <b>${esc(name)}</b> <span aria-hidden="true">✎</span></button>`:''}
       <div class="hcol">
-        <button class="hbtn primary" data-h="friends"><span class="ic">👥</span><span><b>Play with friends</b><small>Everyone on their own phone</small></span></button>
-        <button class="hbtn" data-h="computer"><span class="ic">🤖</span><span><b>Play vs computer</b><small>You and a bot partner against two bots</small></span></button>
+        <button class="hbtn primary" data-h="friends"><span class="ic">${ICONS.friends}</span><span><b>Play with friends</b><small>Everyone on their own phone</small></span></button>
+        <button class="hbtn" data-h="computer"><span class="ic">${ICONS.bot}</span><span><b>Play vs computer</b><small>You and a bot partner against two bots</small></span></button>
       </div>
       <div class="hrow"><button class="hlink" data-h="rules">How to play</button><span class="dot">·</span><button class="hlink" data-h="settings">Settings</button></div>`;
   } else if(homeView==='computer'){
     h=`${back}<h2>Play vs computer</h2><p class="sub muted">Choose the rules:</p>
       <div class="hcol">
-        <button class="hbtn primary" data-h="local-team"><span class="ic">🎁</span><span><b>Team rules</b><small>Give rule · 0/0 = 20 · open with 20 · reshuffle</small></span></button>
-        <button class="hbtn" data-h="local-normal"><span class="ic">🁫</span><span><b>Normal</b><small>Classic block game · pass if you can't play</small></span></button>
+        <button class="hbtn primary" data-h="local-team"><span class="ic">${ICONS.team}</span><span><b>Team rules</b><small>Give rule · 0/0 = 20 · open with 20 · reshuffle</small></span></button>
+        <button class="hbtn" data-h="local-normal"><span class="ic">${ICONS.normal}</span><span><b>Normal</b><small>Classic block game · pass if you can't play</small></span></button>
       </div>`;
   } else if(homeView==='friends'){
     h=`${back}<h2>Play with friends</h2>
       ${nameField('Your name')}
-      <div class="hcol"><button class="hbtn primary" data-h="create" ${netOK?'':'disabled'}><span class="ic">➕</span><span><b>Create a table</b><small>Pick the rules, then invite your friends</small></span></button></div>
+      <div class="hcol"><button class="hbtn primary" data-h="create" ${netOK?'':'disabled'}><span class="ic">${ICONS.create}</span><span><b>Create a table</b><small>Pick the rules, then invite your friends</small></span></button></div>
       <div class="or"><span>or join a friend's table</span></div>
       <div class="joinrow"><input class="txt code-in" id="hCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off">
         <button class="btn" data-h="join" ${netOK?'':'disabled'}>Join</button></div>
@@ -90,15 +107,15 @@ function renderHome(){
   } else if(homeView==='newtable'){
     h=`<button class="hback" data-h="friends" aria-label="Back">‹ Back</button><h2>New table</h2><p class="sub muted">Which rules will you play?</p>
       <div class="hcol">
-        <button class="hbtn primary" data-h="create-team"><span class="ic">🎁</span><span><b>Team rules</b><small>Give rule · 0/0 = 20 · open with 20 · reshuffle</small></span></button>
-        <button class="hbtn" data-h="create-normal"><span class="ic">🁫</span><span><b>Normal</b><small>Classic block game · pass if you can't play</small></span></button>
+        <button class="hbtn primary" data-h="create-team"><span class="ic">${ICONS.team}</span><span><b>Team rules</b><small>Give rule · 0/0 = 20 · open with 20 · reshuffle</small></span></button>
+        <button class="hbtn" data-h="create-normal"><span class="ic">${ICONS.normal}</span><span><b>Normal</b><small>Classic block game · pass if you can't play</small></span></button>
       </div><p class="err center" id="hErr"></p>`;
   } else if(homeView==='invite'){
     h=`<div class="logo small">${tileSVG(6,6,true,26)}${tileSVG(3,5,true,26)}</div>
       <h2 class="center">You're invited!</h2>
       <p class="center sub muted" style="margin-bottom:2px">Table</p><div class="center"><span class="code big">${inviteCode}</span></div>
       ${nameField('Your name')}
-      <div class="hcol"><button class="hbtn primary" data-h="invite-join" ${netOK?'':'disabled'}><span class="ic">🎲</span><span><b>Join table ${inviteCode}</b><small>You'll pick your seat next</small></span></button>
+      <div class="hcol"><button class="hbtn primary" data-h="invite-join" ${netOK?'':'disabled'}><span class="ic">${ICONS.join}</span><span><b>Join table ${inviteCode}</b><small>You'll pick your seat next</small></span></button>
         <button class="hlink" data-h="invite-no">Not now</button></div>
       ${netNote}<p class="err center" id="hErr"></p>`;
   } else if(homeView==='name'){

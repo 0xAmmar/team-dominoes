@@ -154,7 +154,9 @@ input.txt{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2c6b
   border-radius:16px;padding:14px 16px;cursor:pointer;font-size:16px;transition:transform .1s}
 .hbtn:active{transform:scale(.98)}
 .hbtn b{display:block;font-size:17px} .hbtn small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
-.hbtn .ic{font-size:26px;width:36px;text-align:center;flex:none}
+.hbtn .ic{width:48px;height:48px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.08);color:var(--us)}
+.hbtn.primary .ic{background:rgba(42,32,0,.12);color:#2a2000}
 .hbtn.primary{background:var(--us);color:#2a2000;border-color:transparent;box-shadow:0 4px 0 #b58a1f}
 .hbtn.primary small{color:#5a4510}
 .hbtn:disabled{opacity:.5}
