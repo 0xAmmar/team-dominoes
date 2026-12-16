@@ -6,6 +6,7 @@ $('moreBtn').onclick=e=>{ e.stopPropagation(); $('more').classList.toggle('show'
 document.addEventListener('click',e=>{ if(e.target.id!=='speedBtn'&&!e.target.closest('#moreBtn')) $('more').classList.remove('show'); });
 window.addEventListener('resize',()=>{ if(G) render(); });
 loadSettings();
+addDeco($('home')); addDeco($('menu'));
 inviteCode=readInvite();
 render(); showHome(inviteCode?'invite':'main');
 (async()=>{

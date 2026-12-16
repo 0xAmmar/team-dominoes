@@ -8,6 +8,14 @@ function showHome(v){
   homeView=v||'main'; menuView=null; renderMenu();
   $('home').classList.add('show'); renderHome();
 }
+// faint dominoes lying around the background of the home screen and lobby
+const DECO_TILES=[[6,6,8,9,-18,64],[2,5,78,6,22,58],[1,4,-6,62,35,52],[5,5,84,70,-12,60],[0,3,12,88,10,46],[4,6,70,40,-30,44]];
+function addDeco(host){
+  if(!host||host.querySelector('.deco')) return;
+  const d=document.createElement('div'); d.className='deco'; d.setAttribute('aria-hidden','true');
+  d.innerHTML=DECO_TILES.map(([a,b,x,y,r,u])=>tileSVG(a,b,true,u).replace('<svg ',`<svg style="left:${x}%;top:${y}%;transform:rotate(${r}deg)" `)).join('');
+  host.prepend(d);
+}
 function hideHome(){ $('home').classList.remove('show'); }
 function homeShown(){ return $('home').classList.contains('show'); }
 
@@ -105,7 +113,7 @@ function renderHome(){
     h=`${back}<div class="seg tabs"><button class="${rulesTab==='team'?'on':''}" data-h="rules-team">Team rules</button><button class="${rulesTab==='normal'?'on':''}" data-h="rules-normal">Normal</button></div>
       <div class="rules">${rulesTab==='team'?RULES_TEAM:RULES_NORMAL}</div>`;
   }
-  c.innerHTML=h; c.scrollTop=0;
+  c.innerHTML=h; c.scrollTop=0; c.classList.toggle('anchored',homeView==='main');
   c.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>homeAction(b.dataset.h));
   c.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{ c.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('on',x===b)); });
   const code=$('hCode'); if(code) code.addEventListener('keydown',e=>{ if(e.key==='Enter') homeAction('join'); });
