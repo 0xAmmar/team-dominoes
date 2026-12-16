@@ -56,7 +56,7 @@ function handlePass(p){
   if(!isTeam()){ addLog(`${G.names[p]} passed.`); G.turn=(p+1)%4; commit(); return; }
   const g=(p+3)%4;
   G.phase='give'; G.giver=g; G.receiver=p;
-  addLog(`${G.names[p]} couldn't play — ${G.names[g]} gives a tile.`);
+  addLog(`${G.names[p]} couldn't play — ${G.names[g]} ${G.names[g]==='You'?'give':'gives'} a tile.`);
   commit();
 }
 function doGive(g,r,i){

@@ -113,8 +113,15 @@ function maraEnds(){
   if(vert) return a[1]<b[1]?{L:'▲ Top end',R:'▼ Bottom end'}:{L:'▼ Bottom end',R:'▲ Top end'};
   return a[0]<b[0]?{L:'◀ Left end',R:'▶ Right end'}:{L:'▶ Right end',R:'◀ Left end'};
 }
+/* Keep the board clear of the seats and the status text on every screen size: the padding follows
+   what the seats and HUD actually measure, not a fixed guess. */
+function fitBoardPad(){
+  const b=$('board'), w=id=>{const e=$(id);return e&&e.innerHTML?e.offsetWidth:0}, h=id=>{const e=$(id);return e&&e.innerHTML?e.offsetHeight:0};
+  const side=Math.max(34,w('s1')+8,w('s3')+8), top=Math.max(30,h('s2')+8), hud=$('hud'), bot=Math.max(48,(hud?hud.offsetHeight:0)+6);
+  b.style.padding=`${top}px ${side}px ${bot}px`;
+}
 function renderBoard(){
-  const b=$('board');
+  const b=$('board'); fitBoardPad();
   if(G&&G.mara&&G.line.length){ renderMaraBoard(); return; }
   if(!G||!G.line.length){ b.innerHTML=`<div class="empty">${G&&G.phase==='play'?`${nmH(G.turn)} to open${G.useSixSix?' with the 6/6':''}`:''}</div>`; return; }
   const cs=getComputedStyle(b);
@@ -141,7 +148,13 @@ const TURN_MS=60000; // online: a human gets 60s per move before it is played fo
 let lastToast=null,toastT=null,turnStart=0;
 function showToast(txt,cls){
   const el=$('toast'); if(!el) return;
-  el.textContent=txt; el.className=cls||''; el.style.top=($('board').offsetTop+38)+'px';
+  el.textContent=txt; el.className=cls||'';
+  // Sit beside the partner's seat (top-left, or top-right if the left side is too narrow), never over the tiles.
+  const s2=$('s2'), tb=$('table').getBoundingClientRect(), r=s2.getBoundingClientRect();
+  el.style.left=el.style.right='auto';
+  const tw=el.offsetWidth, leftRoom=r.left-tb.left-12, rightRoom=tb.right-r.right-12;
+  if(tw<=leftRoom||leftRoom>=rightRoom) el.style.left='8px'; else el.style.right='8px';
+  el.style.top=Math.max(2,r.top-tb.top+(r.height-el.offsetHeight)/2)+'px';
   clearTimeout(toastT); void el.offsetWidth; el.classList.add('show');
   toastT=setTimeout(()=>el.classList.remove('show'),1500);
 }
