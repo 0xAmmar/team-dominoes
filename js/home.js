@@ -83,7 +83,7 @@ function renderHome(){
   let h='';
   if(homeView==='main'){
     h=`<div class="logo">${tileSVG(6,6,true,34)}${tileSVG(3,5,true,34)}</div>
-      <h1 class="title">DOMINOES</h1><p class="tagline">Play in teams of two. First team to 151 wins.</p>
+      <h1 class="title">DOMINOES</h1><p class="tagline">Play in teams of two. Reach 151 and your team loses.</p>
       ${name?`<p class="namechip">Playing as <b>${esc(name)}</b> <button class="hlink sm" data-h="name">Change</button></p>`:''}
       <div class="hcol">
         <button class="hbtn primary" data-h="friends"><span class="ic">${ICONS.friends}</span><b>Play with friends</b></button>

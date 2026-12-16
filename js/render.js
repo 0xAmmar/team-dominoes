@@ -269,8 +269,8 @@ function handsHTML(T){
 function lockNote(r){
   const who=nmH(r.tie?r.locker:r.starter);
   if(r.tie) return G.useSixSix?`Equal totals, so the round is replayed. The 6/6 holder starts again.`:`Equal totals, so the round is replayed. ${who} locked it and starts again.`;
-  const my=TEAM(Math.max(me,0)), sc=r.w===my?`Your team scores ${r.awarded}.`:`The other team scores ${r.awarded}.`;
-  if(r.over) return `The lower total wins. ${sc} ${who} locked it.`;
+  const my=TEAM(Math.max(me,0)), sc=r.w===my?`The other team gets +${r.awarded}.`:`Your team gets +${r.awarded}.`;
+  if(r.over) return `The lower total wins. ${sc} ${r.w===my?'The other team':'Your team'} reached ${G.scores[r.l]}, so ${r.w===my?'your team wins':'the other team wins'}.`;
   return `The lower total wins. ${sc} ${who} locked it and starts the next round.`;
 }
 function renderOverlay(){
@@ -302,9 +302,10 @@ function renderOverlay(){
       h=`<div class="re"><h2 class="re-head ${won?'won':'lost'}">${won?`Your team won the ${what}`:`Your team lost the ${what}`}</h2>
         <p class="re-lab">${won?'The other team\'s tiles':'Your team\'s tiles'}</p>
         ${player(shown)}${player(shown+2)}
-        <div class="re-total ${won?'':'them'}">${won?'+':''}${r.awarded}</div>
-        <p class="re-lab">${won?'added to your score':'points to the other team'}</p>
-        ${r.stayed?`<p class="re-lab">${won?'Your':'Their'} count needs 20 to open, so the ${r.pts} points don't count.</p>`:''}</div>`;
+        <div class="re-total ${won?'':'them'}">+${r.awarded}</div>
+        <p class="re-lab">${won?'added to their score':'added to your score'}</p>
+        ${r.stayed?`<p class="re-lab">${won?'Their':'Your'} count needs 20 to open, so the ${r.pts} points don't count.</p>`:''}
+        ${r.over?`<p class="re-lab">${won?`The other team reached ${G.scores[r.l]}, so your team wins.`:`Your team reached ${G.scores[r.l]}, so the other team wins.`}</p>`:''}</div>`;
     }
     btn=r.tie?'Replay round':r.over?'New game':'Next round';
   }

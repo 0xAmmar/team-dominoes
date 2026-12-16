@@ -74,14 +74,15 @@ function endRound(info){
     }
     w=T[0]<T[1]?0:1; winner=locker; starter=locker;
   } else { winner=info.winner; w=TEAM(winner); starter=winner; }
-  const pts=T[1-w]; let awarded=pts, opened=false, stayed=false;
-  if(isTeam()&&!G.open[w]){ if(pts>=20){G.open[w]=true;opened=true;} else {awarded=0;stayed=true;} }
-  G.scores[w]+=awarded;
+  // scores count against you: the losing team adds the pips left in its own hands
+  const l=1-w, pts=T[l]; let awarded=pts, opened=false, stayed=false;
+  if(isTeam()&&!G.open[l]){ if(pts>=20){G.open[l]=true;opened=true;} else {awarded=0;stayed=true;} }
+  G.scores[l]+=awarded;
   G.useSixSix=false; G.starter=starter; G.replay=false;
   G.phase='roundEnd';
-  G.result={type:info.type,winner,w,T,pts,awarded,opened,stayed,starter,over:G.scores[w]>=TARGET};
-  G.history.push({r:G.round,w,type:info.type,awarded,stayed,T,scores:[...G.scores]});
-  addLog(`${G.names[w]} and ${G.names[w+2]} won the round (+${awarded}).`);
+  G.result={type:info.type,winner,w,l,T,pts,awarded,opened,stayed,starter,over:G.scores[l]>=TARGET};
+  G.history.push({r:G.round,w,l,type:info.type,awarded,stayed,T,scores:[...G.scores]});
+  addLog(`${G.names[w]} and ${G.names[w+2]} won the round; ${G.names[l]} and ${G.names[l+2]} get +${awarded}.`);
   commit();
 }
 function advance(){
