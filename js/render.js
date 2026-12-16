@@ -277,7 +277,9 @@ function renderOverlay(){
     btn='Redeal';
   } else {
     const tiles=[...G.hands[my],...G.hands[my+2]];
-    h=`<div class="re"><div class="re-tiles">${tiles.length?tiles.map(t=>tileSVG(t[0],t[1],true,26)).join(''):'<span class="muted">No tiles left</span>'}</div>
+    const won=!r.tie&&r.w===my;
+    const head=r.tie?'Tied round':r.over?(won?'Your team won the game':'Your team lost the game'):(won?'Your team won the round':'Your team lost the round');
+    h=`<div class="re"><h2 class="re-head ${r.tie?'tie':won?'won':'lost'}">${head}</h2><div class="re-tiles">${tiles.length?tiles.map(t=>tileSVG(t[0],t[1],true,26)).join(''):'<span class="muted">No tiles left</span>'}</div>
       <div class="re-total">${sumHand(tiles)}</div><p class="re-lab">points left in your team's hands</p></div>`;
     btn=r.tie?'Replay round':r.over?'New game':'Next round';
   }

@@ -72,7 +72,7 @@ function endRound(info){
   G.useSixSix=false; G.starter=winner; G.replay=false;
   G.phase='roundEnd';
   G.result={type:info.type,winner,w,T,pts,awarded,opened,stayed,over:G.scores[w]>=TARGET};
-  addLog(`${G.names[winner]}'s team won the round (+${awarded}).`);
+  addLog(`${G.names[w]} and ${G.names[w+2]} won the round (+${awarded}).`);
   commit();
 }
 function advance(){

@@ -195,3 +195,6 @@ input.txt{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2c6b
 .seat2.empty{cursor:pointer;border-style:dashed;background:none;color:var(--muted)}
 .seat2.empty .av{background:none!important;border:2px dashed rgba(255,255,255,.3);color:var(--muted)!important}
 .startbtn{width:100%;padding:14px;font-size:17px;border-radius:14px;box-shadow:0 4px 0 #b58a1f}
+
+.re-head{margin:0;font-size:22px;text-align:center}
+.re-head.won{color:var(--us)} .re-head.lost{color:var(--them)} .re-head.tie{color:var(--ink)}
