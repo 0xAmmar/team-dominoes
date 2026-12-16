@@ -1,6 +1,6 @@
 /* ================= engine (local game or online host) ================= */
-function createGame(mode,names,ctrl){
-  G={mode,names,ctrl,scores:[0,0],open:[false,false],round:0,history:[],lastPlayer:null,useSixSix:true,starter:0,hands:[[],[],[],[]],line:[],L:null,R:null,
+function createGame(mode,names,ctrl,opts){
+  G={mode,names,ctrl,mara:opts&&opts.marathon?newMarathon():null,scores:[0,0],open:[false,false],round:0,history:[],lastPlayer:null,useSixSix:true,starter:0,hands:[[],[],[],[]],line:[],L:null,R:null,
      turn:0,passes:0,phase:'idle',giver:null,receiver:null,log:[],lastIdx:null,replay:false,flags:['','','',''],result:null,recv:null,seq:0};
   startRound();
 }
@@ -10,8 +10,17 @@ function addLog(m){G.log.push(m); if(G.log.length>30)G.log.shift();}
 function startRound(){
   if(!G.replay) G.round++;
   const set=[];for(let a=0;a<=6;a++)for(let b=a;b<=6;b++)set.push([a,b]);
-  shuffle(set); G.hands=[0,1,2,3].map(p=>sortHand(set.slice(p*7,p*7+7)));
+  const M=G.mara&&G.mara.open?G.mara:null;
+  if(M){
+    // marathon: the picked tile is already on the table, so 27 tiles are dealt.
+    // One player on each team gets 6 and one tile stays face down (fair for both teams).
+    const o=M.open, lo=Math.min(o[0],o[1]), hi=Math.max(o[0],o[1]);
+    const rest=shuffle(set.filter(t=>!(t[0]===lo&&t[1]===hi)));
+    const six=[Math.random()<.5?0:2, Math.random()<.5?1:3]; let k=0;
+    G.hands=[0,1,2,3].map(p=>{ const n=six.includes(p)?6:7, h=rest.slice(k,k+n); k+=n; return sortHand(h); });
+  } else { shuffle(set); G.hands=[0,1,2,3].map(p=>sortHand(set.slice(p*7,p*7+7))); }
   Object.assign(G,{line:[],L:null,R:null,anchor:0,passes:0,lastIdx:null,flags:['','','',''],result:null,recv:null,giver:null,receiver:null});
+  if(M){ G.line=[[M.open[0],M.open[1]]]; G.L=M.open[0]; G.R=M.open[1]; G.anchor=0; G.lastIdx=0; G.useSixSix=false; }
   if(isTeam()) for(let p=0;p<4;p++) for(let n=0;n<=6;n++){
     const c=G.hands[p].filter(t=>has(t,n)).length;
     if(c>=5){ G.phase='declare'; G.result={p,n,c}; addLog(`${G.names[p]} declared ${c} tiles with ${n} — reshuffle.`); commit(); return; }
@@ -82,13 +91,35 @@ function endRound(info){
   G.phase='roundEnd';
   G.result={type:info.type,winner,w,l,T,pts,awarded,opened,stayed,starter,over:G.scores[l]>=TARGET};
   G.history.push({r:G.round,w,l,type:info.type,awarded,stayed,T,scores:[...G.scores]});
+  if(G.mara) maraRoundEnd(w);
   addLog(`${G.names[w]} and ${G.names[w+2]} won the round; ${G.names[l]} and ${G.names[l+2]} get +${awarded}.`);
   commit();
 }
-function advance(){
+function advance(pick){
   if(G.phase==='declare'){ G.replay=true; startRound(); return; }
   if(G.phase!=='roundEnd') return;
-  if(G.result&&G.result.over) createGame(G.mode,G.names,G.ctrl); else startRound();
+  if(G.result&&G.result.over){ createGame(G.mode,G.names,G.ctrl,G.mara?{marathon:true}:undefined); return; }
+  if(G.mara&&G.result&&G.result.maraWin) maraContinue(pick==='R'?'R':'L');
+  startRound();
+}
+/* ---- marathon ---- */
+// A run of rounds against the computer. Every round your team wins, you pick one end of the line;
+// the next round grows from that tile at 90 degrees with new tiles. Lose a round and the run ends.
+// Points still count against the losers; each time the other team passes the limit you win a game
+// and the limit rises by 151.
+function newMarathon(){
+  let best=0; try{ best=parseInt(localStorage.getItem('domBestRun'),10)||0; }catch(e){}
+  return {step:0,path:[],join:null,vertical:null,open:null,live:null,liveN:0,wins:0,games:0,limit:TARGET,best};
+}
+function maraRoundEnd(w){
+  const M=G.mara, r=G.result;
+  if(w===TEAM(me<0?0:me)){
+    M.wins++; r.maraWin=true; r.over=false;
+    if(G.scores[1-w]>=M.limit){ M.games++; r.gameWon=M.limit; M.limit+=TARGET; }
+  } else {
+    r.runOver=true; r.over=true;
+    if(M.wins>M.best){ M.best=M.wins; r.newBest=true; try{ localStorage.setItem('domBestRun',String(M.wins)); }catch(e){} }
+  }
 }
 /* ---- AI ---- */
 function aiPlay(p,moves){
@@ -138,7 +169,7 @@ function validTile(t){return Array.isArray(t)&&t.length===2&&t.every(x=>Number.i
 function applyAct(seat,a){
   if(!G||!a||typeof a!=='object') return;
   if(G.ctrl[seat]==='b'){ G.ctrl[seat]='h'; addLog(`${G.names[seat]} is back.`); }   // a real action means the human is here again
-  if(a.k==='next'){ advance(); return; }
+  if(a.k==='next'){ advance(a.pick); return; }
   if(!validTile(a.t)) return;
   const i=G.hands[seat].findIndex(t=>t[0]===a.t[0]&&t[1]===a.t[1]); if(i<0) return;
   if(a.k==='play'){ if(G.phase!=='play'||G.turn!==seat) return; if(!legal(seat).some(m=>m.i===i&&m.side===a.side)) return; doPlay(seat,i,a.side,a.slam===true); }
