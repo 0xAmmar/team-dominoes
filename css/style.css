@@ -16,7 +16,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:3px
 .score{display:flex;flex-direction:row;align-items:center;gap:6px;min-width:0}
 .score .lab{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
 .score .num{font-size:20px;font-weight:800;line-height:1.1}
-.score.us .num{color:var(--us)} .score.them .num{color:var(--them)}
+.score.us .num,.score.them .num{color:#fff}
 .badge{font-size:10px;padding:1px 6px;border-radius:9px;background:rgba(255,255,255,.12)}
 #more{display:none;position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);flex-direction:column;align-items:stretch;gap:6px;min-width:170px;padding:10px;background:#163c30;border:1px solid #2c6b55;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45);text-align:center}
 #more.show{display:flex}
