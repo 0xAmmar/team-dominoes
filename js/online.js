@@ -46,9 +46,9 @@ function hostPeers(peers){
   seats.forEach((x,s)=>{ if(x&&x.peer!=='HOST'&&!x.left&&!live.has(x.peer)){
     if(!started) seats[s]=null;
     else { // give them 60s to come back (rejoining with the code returns the seat); then a bot takes over
-      x.left=true; addLog(`${x.name} disconnected — waiting ${TURN_MS/1000}s for them to return.`); const pid=x.peer;
+      x.left=true; addLog('disc',{name:x.name,s:TURN_MS/1000}); const pid=x.peer;
       setTimeout(()=>{ if(!NET||NET.lobby!==L||!G) return; const y=seats[s];
-        if(y&&y.left&&y.peer===pid&&G.ctrl[s]!=='b'){ G.ctrl[s]='b'; addLog(`${y.name} didn't return — a bot plays for them.`); commit(); } },TURN_MS);
+        if(y&&y.left&&y.peer===pid&&G.ctrl[s]!=='b'){ G.ctrl[s]='b'; addLog('noret',{name:y.name}); commit(); } },TURN_MS);
     }
     changed=true; }});
   const free=s=>!seats[s]||seats[s].left;
@@ -61,7 +61,7 @@ function hostPeers(peers){
       if(target!==undefined&&target!==cur){
         if(cur>=0) seats[cur]=null;
         seats[target]={peer:p.peer,name}; cur=target; changed=true;
-        if(started){ G.ctrl[target]='h'; G.names[target]=name; addLog(`${name} joined.`); }
+        if(started){ G.ctrl[target]='h'; G.names[target]=name; addLog('joined',{name}); }
       }
     }
     const a=pr.act;
@@ -91,8 +91,8 @@ function lobbySeat(s){
   const L=NET.lobby, x=L&&L.seats[s];
   const mineSeat=NET.role==='host'?x&&x.peer==='HOST':x&&x.peer===NET.myPeer;
   const free=!x||x.left;
-  if(free) return `<button class="seat2 empty" data-sit="${s}"><span class="av">+</span><span>Sit here</span></button>`;
-  return `<div class="seat2${mineSeat?' me':''}"><span class="av">${esc(x.name.trim().charAt(0).toUpperCase()||'?')}</span><span class="nm2">${esc(x.name)}${mineSeat?' <small>(you)</small>':''}</span></div>`;
+  if(free) return `<button class="seat2 empty" data-sit="${s}"><span class="av">+</span><span>${t('sit_here')}</span></button>`;
+  return `<div class="seat2${mineSeat?' me':''}"><span class="av">${esc(x.name.trim().charAt(0).toUpperCase()||'?')}</span><span class="nm2">${esc(seatName(x.name))}${mineSeat?` <small>${t('you_tag')}</small>`:''}</span></div>`;
 }
 function startOnline(){
   const L=NET.lobby;

@@ -309,3 +309,16 @@ header .score{cursor:pointer}
 .ovbtns{display:flex;gap:10px;justify-content:center}
 .seg button{min-height:42px} .btn{min-height:44px}
 .sline span,.sline b,.sline small{white-space:nowrap} .sline b{font-size:clamp(17px,5.6vw,22px)}
+/* ---- Arabic (Khaliji) ---- */
+html[lang=ar] body,html[lang=ar] button,html[lang=ar] input{font-family:Almarai,"Geeza Pro",Tahoma,sans-serif}
+html[lang=ar] .dword,html[lang=ar] .dsub{font-family:Lalezar,"Geeza Pro",sans-serif;letter-spacing:0;line-height:1.25}
+html[lang=ar] .dword{font-size:60px}
+html[lang=ar] .score .lab{text-transform:none;letter-spacing:0;font-size:12px}
+html[lang=ar] .rules,html[lang=ar] .re-lab,html[lang=ar] p{line-height:1.75}
+html[lang=ar] .rsteps li{padding-left:0;padding-right:40px}
+html[lang=ar] .rsteps li::before{left:auto;right:0}
+html[lang=ar] .hbtn small{line-height:1.6}
+html[lang=ar] .seat .nm{letter-spacing:0}
+.sline b,.lk-top b,.mstats b,.num,.code{font-variant-numeric:tabular-nums}
+.seg.lang{align-self:center;width:200px}
+.hwrap.anchored>.seg.lang{margin-bottom:auto}

@@ -12,7 +12,7 @@ const tkey=t=>t[0]+'-'+t[1];
 const engine=()=>!NET||NET.role==='host';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-const nm=s=>s===me?'You':G.names[s];
+const nm=s=>s===me?t('you'):seatName(G.names[s]);
 const nmH=s=>esc(nm(s));
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};

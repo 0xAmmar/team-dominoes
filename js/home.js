@@ -33,7 +33,7 @@ function clearInvite(){
 }
 const canLink=()=>/^https?:$/.test(location.protocol)&&!window.claude;
 function inviteURL(code){ return location.origin+location.pathname+'?t='+code; }
-function inviteText(code){ return `Join my dominoes table! Code ${code}`; }
+function inviteText(code){ return t('invite_text',{c:code}); }
 async function copyText(txt){
   try{ await navigator.clipboard.writeText(txt); return true; }
   catch(e){
@@ -44,14 +44,14 @@ async function copyText(txt){
 async function shareAction(a){
   if(!NET) return;
   const ok=await copyText(inviteURL(NET.code)), btn=$('copyBtn');
-  if(btn){ btn.textContent=ok?'Link copied ✓':'Copy failed — try again'; btn.classList.toggle('done',ok);
-    clearTimeout(btn._t); btn._t=setTimeout(()=>{ if(btn.isConnected){ btn.textContent='Copy invite link'; btn.classList.remove('done'); } },2200); }
+  if(btn){ btn.textContent=ok?t('link_copied'):t('copy_failed'); btn.classList.toggle('done',ok);
+    clearTimeout(btn._t); btn._t=setTimeout(()=>{ if(btn.isConnected){ btn.textContent=t('copy_link'); btn.classList.remove('done'); } },2200); }
 }
 
 /* ---- settings ---- */
 function setSpeed(i){
   speedIx=i; lsSet('domSpeed',SPEEDS[i][0]);
-  const b=$('speedBtn'); if(b) b.textContent='Speed: '+SPEEDS[speedIx][0];
+  const b=$('speedBtn'); if(b) b.textContent=t('speed',{s:t('sp_'+SPEEDS[speedIx][0])});
 }
 function loadSettings(){ const v=lsGet('domSpeed'), old={'0':'Normal','1':'Fast','2':'Slow'}, i=SPEEDS.findIndex(s=>s[0]===(old[v]||v)); setSpeed(i>=0?i:1); }
 
@@ -83,72 +83,67 @@ function brandHTML(small){
 }
 /* ---- rendering ---- */
 function nameField(label){
-  return `<label class="hlab" for="hName">${label}</label><input class="txt" id="hName" maxlength="16" placeholder="Your name" autocomplete="nickname" value="${esc(myName())}">`;
+  return `<label class="hlab" for="hName">${label}</label><input class="txt" id="hName" maxlength="16" placeholder="${t('your_name')}" autocomplete="nickname" value="${esc(myName())}">`;
 }
+const langSwitch=()=>`<div class="seg lang" role="group" aria-label="Language"><button class="${LANG==='en'?'on':''}" data-lang="en" lang="en">English</button><button class="${LANG==='ar'?'on':''}" data-lang="ar" lang="ar">عربي</button></div>`;
+const ruleBtns=(pre)=>`<div class="hcol">
+        <button class="hbtn primary" data-h="${pre}-team"><span class="ic">${ICONS.team}</span><span><b>${t('mode_team')}</b><small>${t('team_desc')}</small></span></button>
+        <button class="hbtn" data-h="${pre}-normal"><span class="ic">${ICONS.normal}</span><span><b>${t('mode_normal')}</b><small>${t('normal_desc')}</small></span></button>
+      </div>`;
 function renderHome(){
   const c=$('homeCard'), name=myName(), netOK=!!ROOM;
-  const back=`<button class="hback" data-h="main" aria-label="Back">‹ Back</button>`;
-  const netNote=ROOM===undefined?'<p class="sub muted center">Connecting…</p>':(!ROOM?'<p class="err center">Online play needs an internet connection.</p>':'');
+  const back=`<button class="hback" data-h="main" aria-label="${t('back_plain')}">${t('back')}</button>`;
+  const netNote=ROOM===undefined?`<p class="sub muted center">${t('connecting')}</p>`:(!ROOM?`<p class="err center">${t('need_net')}</p>`:'');
   let h='';
   if(homeView==='main'){
-    h=`${brandHTML()}<p class="tagline">Play in teams of two. Reach 151 and your team loses.</p>
-      ${name?`<p class="namechip">Playing as <b>${esc(name)}</b> <button class="hlink sm" data-h="name">Change</button></p>`:''}
+    h=`${langSwitch()}${brandHTML()}<p class="tagline">${t('tagline')}</p>
+      ${name?`<p class="namechip">${t('playing_as')} <b>${esc(name)}</b> <button class="hlink sm" data-h="name">${t('change')}</button></p>`:''}
       <div class="hcol">
-        <button class="hbtn primary" data-h="friends"><span class="ic">${ICONS.friends}</span><b>Play with friends</b></button>
-        <button class="hbtn" data-h="computer"><span class="ic">${ICONS.bot}</span><b>Play vs computer</b></button>
-        <button class="hbtn" data-h="marathon"><span class="ic">${ICONS.marathon}</span><b>Marathon</b></button>
+        <button class="hbtn primary" data-h="friends"><span class="ic">${ICONS.friends}</span><b>${t('play_friends')}</b></button>
+        <button class="hbtn" data-h="computer"><span class="ic">${ICONS.bot}</span><b>${t('play_cpu')}</b></button>
+        <button class="hbtn" data-h="marathon"><span class="ic">${ICONS.marathon}</span><b>${t('marathon')}</b></button>
       </div>
-      <div class="hrow"><button class="hlink" data-h="rules">How to play</button><button class="hlink" data-h="settings">Settings</button></div>`;
+      <div class="hrow"><button class="hlink" data-h="rules">${t('how')}</button><button class="hlink" data-h="settings">${t('settings')}</button></div>`;
   } else if(homeView==='computer'){
-    h=`${back}<h2>Play vs computer</h2><p class="sub muted">Choose the rules:</p>
-      <div class="hcol">
-        <button class="hbtn primary" data-h="local-team"><span class="ic">${ICONS.team}</span><span><b>Team rules</b><small>Can't play? The player before you gives you a tile.</small></span></button>
-        <button class="hbtn" data-h="local-normal"><span class="ic">${ICONS.normal}</span><span><b>Normal</b><small>Can't play? You pass.</small></span></button>
-      </div>`;
+    h=`${back}<h2>${t('play_cpu')}</h2><p class="sub muted">${t('choose_rules')}</p>${ruleBtns('local')}`;
   } else if(homeView==='friends'){
-    h=`${back}<h2>Play with friends</h2>
-      ${nameField('Your name')}
-      <div class="hcol"><button class="hbtn primary" data-h="create" ${netOK?'':'disabled'}><span class="ic">${ICONS.create}</span><b>Create a table</b></button></div>
-      <div class="or"><span>or join a friend's table</span></div>
-      <div class="joinrow"><input class="txt code-in" id="hCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off">
-        <button class="btn" data-h="join" ${netOK?'':'disabled'}>Join</button></div>
+    h=`${back}<h2>${t('play_friends')}</h2>
+      ${nameField(t('your_name'))}
+      <div class="hcol"><button class="hbtn primary" data-h="create" ${netOK?'':'disabled'}><span class="ic">${ICONS.create}</span><b>${t('create_table')}</b></button></div>
+      <div class="or"><span>${t('or_join')}</span></div>
+      <div class="joinrow"><input class="txt code-in" id="hCode" maxlength="4" placeholder="${t('code_ph')}" autocapitalize="characters" autocomplete="off" dir="ltr">
+        <button class="btn" data-h="join" ${netOK?'':'disabled'}>${t('join')}</button></div>
       ${netNote}<p class="err center" id="hErr"></p>`;
   } else if(homeView==='marathon'){
-    h=`${back}<h2>Marathon</h2>
-      <p class="sub" style="margin:0">Win round after round against the computer. After each win, pick an end of the line: that tile starts the next round in fresh space. Lose one round and the run is over.</p>
-      <p class="sub muted" style="margin:0">${(()=>{const n=(()=>{try{return parseInt(localStorage.getItem('domBestRun'),10)||0}catch(e){return 0}})(); return n?`Your best run: ${n} round${n===1?'':'s'}`:'No runs yet.';})()}</p>
-      <div class="hcol">
-        <button class="hbtn primary" data-h="mara-team"><span class="ic">${ICONS.team}</span><span><b>Team rules</b><small>Can't play? The player before you gives you a tile.</small></span></button>
-        <button class="hbtn" data-h="mara-normal"><span class="ic">${ICONS.normal}</span><span><b>Normal</b><small>Can't play? You pass.</small></span></button>
-      </div>`;
+    const n=(()=>{try{return parseInt(localStorage.getItem('domBestRun'),10)||0}catch(e){return 0}})();
+    h=`${back}<h2>${t('marathon')}</h2>
+      <p class="sub" style="margin:0">${t('mara_desc')}</p>
+      <p class="sub muted" style="margin:0">${n?t('best_run',{n}):t('no_runs')}</p>${ruleBtns('mara')}`;
   } else if(homeView==='newtable'){
-    h=`<button class="hback" data-h="friends" aria-label="Back">‹ Back</button><h2>New table</h2><p class="sub muted">Which rules will you play?</p>
-      <div class="hcol">
-        <button class="hbtn primary" data-h="create-team"><span class="ic">${ICONS.team}</span><span><b>Team rules</b><small>Can't play? The player before you gives you a tile.</small></span></button>
-        <button class="hbtn" data-h="create-normal"><span class="ic">${ICONS.normal}</span><span><b>Normal</b><small>Can't play? You pass.</small></span></button>
-      </div><p class="err center" id="hErr"></p>`;
+    h=`<button class="hback" data-h="friends" aria-label="${t('back_plain')}">${t('back')}</button><h2>${t('new_table')}</h2><p class="sub muted">${t('which_rules')}</p>${ruleBtns('create')}<p class="err center" id="hErr"></p>`;
   } else if(homeView==='invite'){
     h=`${brandHTML(true)}
-      <h2 class="center">You're invited!</h2>
-      <p class="center invcode">Table <span class="code big">${inviteCode}</span></p>
-      ${nameField('Your name')}
-      <div class="hcol"><button class="hbtn primary" data-h="invite-join" ${netOK?'':'disabled'}><span class="ic">${ICONS.join}</span><b>Join table ${inviteCode}</b></button>
-        <button class="hlink" data-h="invite-no">Not now</button></div>
+      <h2 class="center">${t('invited')}</h2>
+      <p class="center invcode">${t('table')} <span class="code big" dir="ltr">${inviteCode}</span></p>
+      ${nameField(t('your_name'))}
+      <div class="hcol"><button class="hbtn primary" data-h="invite-join" ${netOK?'':'disabled'}><span class="ic">${ICONS.join}</span><b>${t('join_table',{c:inviteCode})}</b></button>
+        <button class="hlink" data-h="invite-no">${t('not_now')}</button></div>
       ${netNote}<p class="err center" id="hErr"></p>`;
   } else if(homeView==='name'){
-    h=`${back}<h2>Your name</h2>${nameField('Shown to the other players')}
-      <div class="hcol"><button class="btn" data-h="save-name">Save</button></div><p class="err" id="hErr"></p>`;
+    h=`${back}<h2>${t('your_name')}</h2>${nameField(t('name_hint'))}
+      <div class="hcol"><button class="btn" data-h="save-name">${t('save')}</button></div><p class="err" id="hErr"></p>`;
   } else if(homeView==='settings'){
-    h=`${back}<h2>Settings</h2>${nameField('Your name')}
-      <label class="hlab">Computer players' speed</label>
-      <div class="seg">${SPEEDS.map((s,i)=>`<button class="${i===speedIx?'on':''}" data-speed="${i}">${s[0]}</button>`).join('')}</div>
-      <div class="hcol"><button class="btn" data-h="save-settings">Done</button></div><p class="err" id="hErr"></p>`;
+    h=`${back}<h2>${t('settings')}</h2><label class="hlab">${t('language')}</label>${langSwitch()}${nameField(t('your_name'))}
+      <label class="hlab">${t('cpu_speed')}</label>
+      <div class="seg">${SPEEDS.map((s,i)=>`<button class="${i===speedIx?'on':''}" data-speed="${i}">${t('sp_'+s[0])}</button>`).join('')}</div>
+      <div class="hcol"><button class="btn" data-h="save-settings">${t('done')}</button></div><p class="err" id="hErr"></p>`;
   } else if(homeView==='rules'){
-    h=`<div class="rhead">${back}<div class="seg tabs"><button class="${rulesTab==='team'?'on':''}" data-h="rules-team">Team rules</button><button class="${rulesTab==='normal'?'on':''}" data-h="rules-normal">Normal</button><button class="${rulesTab==='marathon'?'on':''}" data-h="rules-marathon">Marathon</button></div></div>
+    h=`<div class="rhead">${back}<div class="seg tabs"><button class="${rulesTab==='team'?'on':''}" data-h="rules-team">${t('mode_team')}</button><button class="${rulesTab==='normal'?'on':''}" data-h="rules-normal">${t('mode_normal')}</button><button class="${rulesTab==='marathon'?'on':''}" data-h="rules-marathon">${t('marathon')}</button></div></div>
       <div class="rules">${rulesHTML(rulesTab)}</div>`;
   }
   c.innerHTML=h; c.scrollTop=0; c.classList.toggle('anchored',homeView==='main'); c.classList.toggle('top',homeView==='rules'); $('home').scrollTop=0;
   c.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>homeAction(b.dataset.h));
+  c.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ const keep=$('hName')?$('hName').value:null; setLang(b.dataset.lang); renderHome(); render(); if(keep!==null&&$('hName')) $('hName').value=keep; });
   c.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{ c.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('on',x===b)); setSpeed(+b.dataset.speed); });
   const nf=$('hName'); if(nf&&homeView==='settings') nf.addEventListener('change',()=>{ if(nf.value.trim()) lsSet('domName',cleanName(nf.value)); });
   syncBack();
@@ -157,7 +152,7 @@ function renderHome(){
 function homeErr(t){ const e=$('hErr'); if(e) e.textContent=t; }
 function takeName(){
   const el=$('hName'); const raw=el?el.value:myName();
-  if(!String(raw||'').trim()){ homeErr('Enter your name first.'); if(el) el.focus(); return null; }
+  if(!String(raw||'').trim()){ homeErr(t('err_name')); if(el) el.focus(); return null; }
   const n=cleanName(raw); lsSet('domName',n); return n;
 }
 function homeAction(a){
@@ -177,7 +172,7 @@ function homeAction(a){
   if(a==='join'||a==='invite-join'){
     const n=takeName(); if(!n) return;
     const code=a==='invite-join'?inviteCode:($('hCode').value||'').toUpperCase().replace(/[^A-Z]/g,'');
-    if(!code||code.length!==4){ homeErr('Enter the 4-letter table code.'); return; }
+    if(!code||code.length!==4){ homeErr(t('err_code')); return; }
     hideHome(); enterTable('guest',code,n); return;
   }
 }
