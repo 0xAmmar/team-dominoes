@@ -74,10 +74,10 @@ const ICONS={
 
 // the logo: "Domino: Tasleem" etched into one domino, English on one half, Arabic on the other
 function brandHTML(small){
-  return `<h1 class="brand${small?' sm':''}" aria-label="Domino: Tasleem"><span class="bt" aria-hidden="true">
-    <span class="bh"><span class="be">DOMINO</span><span class="be red">TASLEEM</span></span>
-    <span class="bline"></span><span class="bpin"></span>
-    <span class="bh ar" lang="ar" dir="rtl"><span class="be">دومينو</span><span class="be red">تسليم</span></span></span></h1>`;
+  return `<h1 class="brand${small?' sm':''}" aria-label="Domino: Tasleem"><span class="brand-tile" aria-hidden="true">
+    <span class="brand-half"><span class="brand-word">DOMINO</span><span class="brand-word red">TASLEEM</span></span>
+    <span class="brand-line"></span><span class="brand-pin"></span>
+    <span class="brand-half ar" lang="ar" dir="rtl"><span class="brand-word">دومينو</span><span class="brand-word red">تسليم</span></span></span></h1>`;
 }
 /* ---- rendering ---- */
 function nameField(label){
