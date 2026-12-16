@@ -38,7 +38,7 @@ function renderMenu(){
     else {
       const modeName=L.mode==='team'?'Team rules':'Normal';
       h=`<div class="lobby">
-        <div class="lhead"><span class="lab2">Table</span><span class="code big">${NET.code}</span><span class="modechip ${L.mode}">${modeName}</span></div>
+        <div class="lhead"><h2>Table <span class="code big">${NET.code}</span></h2><p class="lmode">${modeName}</p></div>
         ${host&&canLink()?'<button class="btn copybtn" data-a="copy" id="copyBtn">Copy invite link</button>':''}
         ${host&&!canLink()?`<p class="muted center sub">Friends join with code <b>${NET.code}</b></p>`:''}
         <div class="lteams">
