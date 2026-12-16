@@ -25,7 +25,10 @@ function fxCheck(){
     const k=`r|${G.round}|${G.seq}`;
     if(k!==fxSeen){ fxSeen=k;
       const r=G.result, my=TEAM(Math.max(me,0)), won=r&&!r.tie&&r.w===my;
-      if(r&&r.over) showTile('GAME OVER!',won?'Your team wins':'Your team loses',{red:won,life:2.2});
+      if(r&&G.mara&&r.runOver) showTile('RUN OVER!',`${G.mara.wins} round${G.mara.wins===1?'':'s'} won`,{life:2.2});
+      else if(r&&G.mara&&r.gameWon) showTile('GAME WON!',`They passed ${r.gameWon}`,{red:true,life:2.2});
+      else if(r&&G.mara&&r.maraWin) showTile('ROUND WON!','Pick where to go next');
+      else if(r&&r.over) showTile('GAME OVER!',won?'Your team wins':'Your team loses',{red:won,life:2.2});
       else showTile('ROUND OVER!',r&&r.type==='locked'?'Locked':'');
       overlayHoldUntil=Date.now()+1700;
       setTimeout(()=>{ if(G&&G.phase==='roundEnd') renderOverlay(); },1750);

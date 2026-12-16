@@ -46,8 +46,67 @@ function snakeLayout(Wn){
   let minY=1e9,maxY=-1e9; for(const it of items){minY=Math.min(minY,it.y);maxY=Math.max(maxY,it.y+it.h);}
   return {items,minY,h:maxY-minY};
 }
+// fit the current line the same way a normal game does
+function fitLayout(W,H,vertical){
+  const along=vertical?H:W, across=vertical?W:H; let u,lay,Wn;
+  for(u of [30,28,26,24,22,20,18,16,14]){ Wn=Math.max(4,Math.floor(along/u)); lay=snakeLayout(Wn); if(lay.h*u<=across) break; }
+  return {u,lay,Wn};
+}
+/* Marathon board: earlier rounds stay on the table (faded); the current round is laid out like a
+   normal game, turned 90 degrees from the last one, starting on the tile you picked. */
+function renderMaraBoard(){
+  const b=$('board'), M=G.mara, cs=getComputedStyle(b);
+  const W=Math.max(140,b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2),H=Math.max(100,b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2);
+  if(M.vertical===null) M.vertical=H>=W;
+  boardVertical=M.vertical;
+  // marathon rounds run straight, like your sketch: ends at the far edges, so the next round
+  // heads off into open table instead of winding back over the old path
+  const lay=snakeLayout(400);
+  // the layout's units, turned for up-down rounds (same as renderBoard)
+  const items=lay.items.map(it=>{ const g=M.vertical?{x:it.y,y:it.x,w:it.h,h:it.w}:{x:it.x,y:it.y,w:it.w,h:it.h};
+    return Object.assign({},it,g,{v:it.chip===undefined?(M.vertical?!it.v:it.v):false}); });
+  const anc=items.find(it=>it.chip===undefined&&it.k===G.anchor);
+  if(M.join&&anc){ const dx=M.join[0]-(anc.x+anc.w/2), dy=M.join[1]-(anc.y+anc.h/2); items.forEach(it=>{ it.x+=dx; it.y+=dy; }); }
+  M.live=items.filter(it=>it.chip===undefined).map(({x,y,w,h,a,b,v,k})=>({x,y,w,h,a,b,v,k})); M.liveN=G.line.length;
+  // tile size: fit this round if we can; if the line is too long, follow the newest tile
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; items.forEach(it=>{ x0=Math.min(x0,it.x); y0=Math.min(y0,it.y); x1=Math.max(x1,it.x+it.w); y1=Math.max(y1,it.y+it.h); });
+  const u=Math.max(14,Math.min(30,Math.floor(Math.min((W-8)/(x1-x0),(H-8)/(y1-y0)))));
+  let cx=(x0+x1)/2, cy=(y0+y1)/2;
+  if((x1-x0)*u>W-8||(y1-y0)*u>H-8){ const last=items.find(it=>it.chip===undefined&&it.k===G.lastIdx)||anc;
+    const lx=last.x+last.w/2, ly=last.y+last.h/2, hw=(W/2-30)/u, hh=(H/2-30)/u;
+    cx=Math.min(Math.max(cx,lx-hw),lx+hw); cy=Math.min(Math.max(cy,ly-hh),ly+hh); }
+  const ox=W/2-cx*u, oy=H/2-cy*u;
+  const box=(it)=>`left:${ox+it.x*u}px;top:${oy+it.y*u}px;width:${it.w*u}px;height:${it.h*u}px`;
+  let s=`<div class="bgrid mara" style="width:${W}px;height:${H}px">`;
+  for(const p of M.path){ if(p.skip) continue; const age=M.step-p.step; const op=Math.max(.22,.72-.14*(age-1));
+    s+=`<span class="ptile" style="${box(p)};opacity:${op}">${tileSVG(p.a,p.b,p.v,u)}</span>`; }
+  for(const it of items){
+    if(it.chip!==undefined) s+=`<span class="end" style="${box(it)}" title="Open end">${it.chip}</span>`;
+    else s+=`<span class="bt${it.k===G.lastIdx?' last':''}${M.join&&it.k===G.anchor?' joined':''}" style="${box(it)}">${tileSVG(it.a,it.b,it.v,u)}</span>`;
+  }
+  b.innerHTML=s+'</div>';
+}
+// after a round you won: freeze this round onto the path and continue from the picked end
+function maraContinue(pick){
+  const M=G.mara, n=M.liveN, endK=pick==='L'?0:n-1;
+  const e=(M.live||[]).find(t=>t.k===endK); if(!e) return;
+  M.live.forEach(t=>M.path.push(Object.assign({},t,{step:M.step,skip:t===e})));
+  M.join=[e.x+e.w/2,e.y+e.h/2];
+  const t=G.line[endK]; M.open=[t[0],t[1]];
+  M.vertical=!M.vertical; M.step++; M.live=null;
+}
+// which way each end of the current line points, for the pick buttons
+function maraEnds(){
+  const M=G.mara, n=M.liveN, L=(M.live||[]).find(t=>t.k===0), R=(M.live||[]).find(t=>t.k===n-1);
+  if(!L||!R) return {L:'One end',R:'Other end'};
+  const c=t=>[t.x+t.w/2,t.y+t.h/2], a=c(L), b=c(R);
+  const vert=Math.abs(a[1]-b[1])>=Math.abs(a[0]-b[0]);
+  if(vert) return a[1]<b[1]?{L:'▲ Top end',R:'▼ Bottom end'}:{L:'▼ Bottom end',R:'▲ Top end'};
+  return a[0]<b[0]?{L:'◀ Left end',R:'▶ Right end'}:{L:'▶ Right end',R:'◀ Left end'};
+}
 function renderBoard(){
   const b=$('board');
+  if(G&&G.mara&&G.line.length){ renderMaraBoard(); return; }
   if(!G||!G.line.length){ b.innerHTML=`<div class="empty">${G&&G.phase==='play'?`${nmH(G.turn)} to open${G.useSixSix?' with the 6/6':''}`:''}</div>`; return; }
   const cs=getComputedStyle(b);
   const W=Math.max(140,b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2),H=Math.max(100,b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2);
@@ -251,7 +310,7 @@ function renderHeader(){
   ot.textContent=oT?'open':'closed'; ot.className='badge'+(oT?' open':'');
   ou.style.display=ot.style.display=isTeam()?'':'none';
   $('rnd').textContent=G?'Round '+G.round:'Dominoes';
-  $('modeLab').textContent=(isTeam()?'Team rules':'Normal')+(NET?`, table ${NET.code}`:'');
+  $('modeLab').textContent=G&&G.mara?`Marathon, ${isTeam()?'Team rules':'Normal'}, limit ${G.mara.limit}`:(isTeam()?'Team rules':'Normal')+(NET?`, table ${NET.code}`:'');
   $('speedBtn').style.display=engine()?'':'none';
 }
 function handsHTML(T){
@@ -284,30 +343,52 @@ function renderOverlay(){
       <div class="rhand">${G.hands[r.p].map(t=>tileSVG(t[0],t[1],true,18)).join('')}</div><p>All tiles are reshuffled and redealt.</p>`;
     btn='Redeal';
   } else {
-    const teamTiles=t=>[...G.hands[t],...G.hands[t+2]];
+    const M=G.mara, teamTiles=t=>[...G.hands[t],...G.hands[t+2]];
     const tilesHTML=ts=>ts.length?ts.map(t=>tileSVG(t[0],t[1],true,24)).join(''):'<span class="muted">No tiles left</span>';
-    const won=!r.tie&&r.w===my, what=r.over?'game':'round';
+    const won=!r.tie&&r.w===my, what=r.over&&!M?'game':'round';
+    const player=p=>`<div class="lk"><div class="lk-top"><span>${nmH(p)}</span><b>${sumHand(G.hands[p])}</b></div><div class="re-tiles sm">${tilesHTML(G.hands[p])}</div></div>`;
+    // the score that changed: before + this round = now
+    const lim=M?(r.gameWon||M.limit):TARGET;
+    const scoreLine=()=>{ if(r.tie) return ''; const t=r.l, now=G.scores[t], prev=now-r.awarded;
+      return `<div class="sline ${t===my?'mine':''}"><span>${t===my?'Your score':'Their score'}</span><b>${prev} + ${r.awarded} = ${now}</b><small>of ${lim}</small></div>`
+        +(r.stayed?`<p class="re-lab">${t===my?'Your':'Their'} count isn't open yet: ${r.pts} is under 20, so it doesn't count.</p>`:''); };
+    let head=r.tie?'Locked round, tied':won?`Your team won the ${r.type==='locked'?'locked ':''}${what}`:`Your team lost the ${r.type==='locked'?'locked ':''}${what}`;
+    if(M&&r.runOver) head='Run over';
+    h=`<div class="re"><h2 class="re-head ${r.tie?'tie':won?'won':'lost'}">${head}</h2>`;
     if(r.type==='locked'){
       // locked: both teams' tiles and totals, the lower total wins
-      const head=r.tie?'Locked round, tied':won?`Your team won the locked ${what}`:`Your team lost the locked ${what}`;
       const block=(t,label)=>`<div class="lk ${!r.tie&&r.w===t?'win':''}"><div class="lk-top"><span>${label}</span><b>${r.T[t]}</b></div><div class="re-tiles sm">${tilesHTML(teamTiles(t))}</div></div>`;
-      h=`<div class="re"><h2 class="re-head ${r.tie?'tie':won?'won':'lost'}">${head}</h2>
-        ${block(my,'Your team')}${block(1-my,'Other team')}
-        <p class="re-lab">${lockNote(r)}</p></div>`;
+      h+=`${block(my,'Your team')}${block(1-my,'Other team')}<p class="re-lab">${lockNote(r)}</p>${scoreLine()}`;
     } else {
-      // normal finish: winners see the other team's tiles, losers see their own
-      const shown=won?1-my:my;
-      // each player's remaining tiles under their name
-      const player=p=>`<div class="lk"><div class="lk-top"><span>${nmH(p)}</span><b>${sumHand(G.hands[p])}</b></div><div class="re-tiles sm">${tilesHTML(G.hands[p])}</div></div>`;
-      h=`<div class="re"><h2 class="re-head ${won?'won':'lost'}">${won?`Your team won the ${what}`:`Your team lost the ${what}`}</h2>
-        <p class="re-lab">${won?'The other team\'s tiles':'Your team\'s tiles'}</p>
-        ${player(shown)}${player(shown+2)}
-        <div class="re-total ${won?'':'them'}">+${r.awarded}</div>
-        <p class="re-lab">${won?'added to their score':'added to your score'}</p>
-        ${r.stayed?`<p class="re-lab">${won?'Their':'Your'} count needs 20 to open, so the ${r.pts} points don't count.</p>`:''}
-        ${r.over?`<p class="re-lab">${won?`The other team reached ${G.scores[r.l]}, so your team wins.`:`Your team reached ${G.scores[r.l]}, so the other team wins.`}</p>`:''}</div>`;
+      // normal finish: the losing team's tiles, under each player's name
+      const shown=r.l;
+      h+=`<p class="re-lab">${won?'Their tiles':'Your tiles'}</p>${player(shown)}${player(shown+2)}${scoreLine()}`;
     }
-    btn=r.tie?'Replay round':r.over?'New game':'Next round';
+    if(r.over&&!M) h+=`<p class="re-lab">${won?`The other team reached ${G.scores[r.l]}, so your team wins.`:`Your team reached ${G.scores[r.l]}, so the other team wins.`}</p>`;
+    if(M&&r.gameWon) h+=`<p class="re-lab gold">They passed ${r.gameWon}: that's game ${M.games} won. The limit is now ${M.limit}.</p>`;
+    if(M&&r.runOver){
+      const tiles=M.path.filter(p=>!p.skip).length+G.line.length;
+      h+=`<div class="mstats"><div><b>${M.wins}</b><span>rounds won</span></div><div><b>${M.games}</b><span>games won</span></div><div><b>${tiles}</b><span>tiles in your path</span></div></div>
+        <p class="re-lab">${r.newBest?'New best run!':`Best run: ${M.best} rounds`}</p>`;
+    }
+    h+='</div>';
+    btn=r.tie?'Replay round':M&&r.runOver?'New marathon':r.over?'New game':'Next round';
+    if(M&&r.maraWin){
+      // pick the end the next round grows from
+      const e=maraEnds();
+      h+=`<p class="pickq">Continue the next round from</p><div class="mpick">
+        <button class="btn" data-pick="L">${e.L}<small>open on ${G.L}</small></button>
+        <button class="btn" data-pick="R">${e.R}<small>open on ${G.R}</small></button></div>`;
+      $('modalCard').innerHTML=h; m.classList.add('show');
+      $('modalCard').querySelectorAll('[data-pick]').forEach(x=>x.onclick=()=>myAct({k:'next',pick:x.dataset.pick}));
+      return;
+    }
+    if(M&&r.runOver){
+      h+=`<div class="col center"><button class="btn" id="advBtn">New marathon</button><button class="btn alt" id="homeBtn">Home</button></div>`;
+      $('modalCard').innerHTML=h; m.classList.add('show');
+      $('advBtn').onclick=()=>myAct({k:'next'}); $('homeBtn').onclick=()=>menuAction('home');
+      return;
+    }
   }
   h+=`<div class="center">${canAdv?`<button class="btn" id="advBtn" ${pending?'disabled':''}>${btn}</button>`:'<span class="muted">Waiting for players…</span>'}</div>`;
   $('modalCard').innerHTML=h; m.classList.add('show');

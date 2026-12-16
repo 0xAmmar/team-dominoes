@@ -29,9 +29,9 @@ Project structure
   css/style.css           all styles
   js/vendor/peerjs.min.js PeerJS 1.5.4 (MIT) - phone-to-phone connections
   js/core.js              shared helpers, tile values, tile drawing
-  js/engine.js            game rules: deal, play, give rule, scoring, bots, turn driver
+  js/engine.js            game rules: deal, play, give rule, scoring, marathon, bots, turn driver
   js/effects.js           comic pop-ups (NO MOVE!, ROUND OVER!)
-  js/render.js            drawing the table, hands, board and round-end screen
+  js/render.js            drawing the table, hands, board (incl. the marathon path) and round-end screen
   js/online.js            online tables: host/guest logic, seats, reconnects
   js/transport.js         PeerJS connection layer (incl. TURN relay settings)
   js/menus.js             in-game menu, rules, lobby, connection messages

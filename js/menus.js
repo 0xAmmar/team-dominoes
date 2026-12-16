@@ -12,6 +12,12 @@ const RULES_NORMAL=`<h2>Normal dominoes</h2>
   <h3>Play</h3><ul><li>Round 1: the 6/6 holder opens with the 6/6. Later rounds: the player who went out opens with any tile; after a locked round, the player who locked it opens.</li><li>Match an open end. If you can't play, you pass.</li></ul>
   <h3>Ending</h3><ul><li>First player out wins the round for their team. If all four pass in a row, the lower team total wins and the other team adds its own total; a tie is replayed.</li></ul>
   <h3>Scoring</h3><ul><li>The losing team adds the pips left in its own hands to its score. The winning team adds nothing.</li><li>The first team to reach 151 loses.</li></ul>`;
+const RULES_MARATHON=`<h2>Marathon</h2>
+  <h3>The run</h3><ul><li>You and a bot partner play round after round against two bots, with Team rules or Normal.</li><li>Lose any round and the run is over. Your result is how many rounds you won in a row.</li></ul>
+  <h3>The line keeps going</h3><ul><li>Every round you win, pick one end of the line. That tile starts the next round, and the new line grows from it at 90 degrees.</li><li>The end you didn't pick is closed. Older rounds stay on the table, faded.</li></ul>
+  <h3>Dealing</h3><ul><li>The starting tile is already on the table, so 27 tiles are dealt: one player on each team gets 6 and one tile stays face down.</li></ul>
+  <h3>Points</h3><ul><li>The losing team adds the pips left in its own hands, as usual.</li><li>Each time the other team passes the limit (151, then 302, then 453 and so on), you win a game.</li></ul>`;
+function startMarathon(mode){ leaveTable(); quitLocal(); menuView=null; renderMenu(); me=0; createGame(mode,['You','East','Partner','West'],['h','b','b','b'],{marathon:true}); }
 function openMenu(v){menuView=v;renderMenu();}
 // stop a game against the computer (pending bot moves see the phase change and do nothing)
 function quitLocal(){ if(G&&!NET){ G.phase='idle'; G=null; me=0; render(); } }
@@ -85,7 +91,7 @@ function menuAction(a){
   else if(a==='online'){ showHome('friends'); }
   else if(a==='back'){ showHome('main'); }
   else if(a==='home'){ quitLocal(); showHome('main'); }
-  else if(a==='restart'){ if(G&&!NET){ const m=G.mode; quitLocal(); menuAction(m); } }
+  else if(a==='restart'){ if(G&&!NET){ const m=G.mode, mara=!!G.mara; quitLocal(); if(mara) startMarathon(m); else menuAction(m); } }
   else if(a==='share'||a==='copy'){ shareAction(a); }
   else if(a==='close'){ openMenu(null); }
   else if(a==='create'||a==='join'){

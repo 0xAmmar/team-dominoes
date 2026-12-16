@@ -68,16 +68,18 @@ const ICONS={
   bot:ic('<rect x="4.5" y="8" width="15" height="11.5" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="3.5" r="1"/><circle cx="9.2" cy="13.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.8" cy="13.2" r="1.2" fill="currentColor" stroke="none"/><path d="M9.5 16.8h5"/><path d="M2.5 12.5v3M21.5 12.5v3"/>'),
   // plus in a circle
   create:ic('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+  // a path that keeps turning, like a marathon line
+  marathon:ic('<path d="M4 21v-6h6V9h6V3"/><circle cx="4" cy="21" r="1.6" fill="currentColor" stroke="none"/><path d="M13 3h3v3"/>'),
   // arrow going in
   join:ic('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9.5 16.5 14 12 9.5 7.5"/><path d="M14 12H3.5"/>'),
 };
 
 // the logo: "Domino: Tasleem" etched into one domino, English on one half, Arabic on the other
 function brandHTML(small){
-  return `<h1 class="brand${small?' sm':''}" aria-label="Domino: Tasleem"><span class="bt" aria-hidden="true">
-    <span class="bh"><span class="be">DOMINO</span><span class="be red">TASLEEM</span></span>
-    <span class="bline"></span><span class="bpin"></span>
-    <span class="bh ar" lang="ar" dir="rtl"><span class="be">دومينو</span><span class="be red">تسليم</span></span></span></h1>`;
+  return `<h1 class="brand${small?' sm':''}" aria-label="Domino: Tasleem"><span class="brand-tile" aria-hidden="true">
+    <span class="brand-half"><span class="brand-word">DOMINO</span><span class="brand-word red">TASLEEM</span></span>
+    <span class="brand-line"></span><span class="brand-pin"></span>
+    <span class="brand-half ar" lang="ar" dir="rtl"><span class="brand-word">دومينو</span><span class="brand-word red">تسليم</span></span></span></h1>`;
 }
 /* ---- rendering ---- */
 function nameField(label){
@@ -94,6 +96,7 @@ function renderHome(){
       <div class="hcol">
         <button class="hbtn primary" data-h="friends"><span class="ic">${ICONS.friends}</span><b>Play with friends</b></button>
         <button class="hbtn" data-h="computer"><span class="ic">${ICONS.bot}</span><b>Play vs computer</b></button>
+        <button class="hbtn" data-h="marathon"><span class="ic">${ICONS.marathon}</span><b>Marathon</b></button>
       </div>
       <div class="hrow"><button class="hlink" data-h="rules">How to play</button><button class="hlink" data-h="settings">Settings</button></div>`;
   } else if(homeView==='computer'){
@@ -110,6 +113,14 @@ function renderHome(){
       <div class="joinrow"><input class="txt code-in" id="hCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off">
         <button class="btn" data-h="join" ${netOK?'':'disabled'}>Join</button></div>
       ${netNote}<p class="err center" id="hErr"></p>`;
+  } else if(homeView==='marathon'){
+    h=`${back}<h2>Marathon</h2>
+      <p class="sub" style="margin:0">Win round after round against the computer. Every round you win, pick an end of the line and the next round grows from it in a new direction. Lose a round and the run is over.</p>
+      <p class="sub muted" style="margin:0">Your best run: ${(()=>{try{return parseInt(localStorage.getItem('domBestRun'),10)||0}catch(e){return 0}})()} rounds</p>
+      <div class="hcol">
+        <button class="hbtn primary" data-h="mara-team"><span class="ic">${ICONS.team}</span><span><b>Team rules</b><small>Can't play? The player before you gives you a tile.</small></span></button>
+        <button class="hbtn" data-h="mara-normal"><span class="ic">${ICONS.normal}</span><span><b>Normal</b><small>Can't play? You pass.</small></span></button>
+      </div>`;
   } else if(homeView==='newtable'){
     h=`<button class="hback" data-h="friends" aria-label="Back">‹ Back</button><h2>New table</h2><p class="sub muted">Which rules will you play?</p>
       <div class="hcol">
@@ -133,8 +144,8 @@ function renderHome(){
       <div class="seg">${SPEEDS.map((s,i)=>`<button class="${i===speedIx?'on':''}" data-speed="${i}">${s[0]}</button>`).join('')}</div>
       <div class="hcol"><button class="btn" data-h="save-settings">Save</button></div><p class="err" id="hErr"></p>`;
   } else if(homeView==='rules'){
-    h=`${back}<div class="seg tabs"><button class="${rulesTab==='team'?'on':''}" data-h="rules-team">Team rules</button><button class="${rulesTab==='normal'?'on':''}" data-h="rules-normal">Normal</button></div>
-      <div class="rules">${rulesTab==='team'?RULES_TEAM:RULES_NORMAL}</div>`;
+    h=`${back}<div class="seg tabs"><button class="${rulesTab==='team'?'on':''}" data-h="rules-team">Team rules</button><button class="${rulesTab==='normal'?'on':''}" data-h="rules-normal">Normal</button><button class="${rulesTab==='marathon'?'on':''}" data-h="rules-marathon">Marathon</button></div>
+      <div class="rules">${rulesTab==='team'?RULES_TEAM:rulesTab==='normal'?RULES_NORMAL:RULES_MARATHON}</div>`;
   }
   c.innerHTML=h; c.scrollTop=0; c.classList.toggle('anchored',homeView==='main');
   c.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>homeAction(b.dataset.h));
@@ -148,8 +159,9 @@ function takeName(){
   const n=cleanName(raw); lsSet('domName',n); return n;
 }
 function homeAction(a){
-  if(['main','friends','computer','rules','settings','name'].includes(a)){ homeView=a; renderHome(); return; }
-  if(a==='rules-team'||a==='rules-normal'){ rulesTab=a.slice(6); renderHome(); return; }
+  if(['main','friends','computer','rules','settings','name','marathon'].includes(a)){ homeView=a; renderHome(); return; }
+  if(a==='mara-team'||a==='mara-normal'){ hideHome(); startMarathon(a.slice(5)); return; }
+  if(a==='rules-team'||a==='rules-normal'||a==='rules-marathon'){ rulesTab=a.slice(6); renderHome(); return; }
   if(a==='local-team'||a==='local-normal'){ hideHome(); menuAction(a.slice(6)); return; }
   if(a==='save-name'){ if(takeName()){ homeView='main'; renderHome(); } return; }
   if(a==='save-settings'){
