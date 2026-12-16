@@ -1,13 +1,35 @@
 /* ================= boot ================= */
 $('rulesBtn').onclick=()=>openMenu('rules');
 $('modeBtn').onclick=()=>{ if(G||NET) openMenu('ingame'); else showHome('main'); };
-$('speedBtn').onclick=e=>{speedIx=(speedIx+1)%SPEEDS.length;e.target.textContent='Speed: '+SPEEDS[speedIx][0];};
+$('speedBtn').onclick=()=>setSpeed((speedIx+1)%SPEEDS.length);
+$('histBtn').onclick=()=>{ if(G) openMenu('history'); };
 $('moreBtn').onclick=e=>{ e.stopPropagation(); $('more').classList.toggle('show'); };
 document.addEventListener('click',e=>{ if(e.target.id!=='speedBtn'&&!e.target.closest('#moreBtn')) $('more').classList.remove('show'); });
 window.addEventListener('resize',()=>{ if(G) render(); });
 loadSettings();
 document.querySelectorAll('header .score').forEach(el=>{ el.setAttribute('role','button'); el.setAttribute('aria-label','Score history'); el.onclick=()=>{ if(G) openMenu('history'); }; });
 addDeco($('home')); addDeco($('menu'));
+/* The phone's back gesture / button steps back inside the game instead of leaving the site:
+   while you're anywhere but the home screen, one extra history entry is kept as a guard. */
+let backGuard=false, backSkip=false;
+function atRoot(){ return homeShown()&&homeView==='main'&&!menuView; }
+function syncBack(){
+  if(!atRoot()&&!backGuard){ history.pushState({dg:1},''); backGuard=true; }
+  else if(atRoot()&&backGuard){ backGuard=false; backSkip=true; history.back(); }
+}
+window.addEventListener('popstate',()=>{
+  if(backSkip){ backSkip=false; return; }
+  backGuard=false;
+  if(menuView){
+    if(menuView==='lobby') menuAction('leave');
+    else if(['notfound','neterr','hostgone'].includes(menuView)) menuAction('leaveback');
+    else openMenu(null);
+  } else if(homeShown()){
+    const up={newtable:'friends',invite:'main'}[homeView]||'main';
+    if(homeView==='invite') homeAction('invite-no'); else { homeView=up; renderHome(); }
+  } else if(G) openMenu('ingame');
+  syncBack();
+});
 inviteCode=readInvite();
 render(); showHome(inviteCode?'invite':'main');
 (async()=>{

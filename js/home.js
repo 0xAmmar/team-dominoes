@@ -16,7 +16,7 @@ function addDeco(host){
   d.innerHTML=DECO_TILES.map(([a,b,x,y,r,u])=>tileSVG(a,b,true,u).replace('<svg ',`<svg style="left:${x}%;top:${y}%;transform:rotate(${r}deg)" `)).join('');
   host.prepend(d);
 }
-function hideHome(){ $('home').classList.remove('show'); }
+function hideHome(){ $('home').classList.remove('show'); syncBack(); }
 function homeShown(){ return $('home').classList.contains('show'); }
 
 /* ---- invite links ---- */
@@ -50,10 +50,10 @@ async function shareAction(a){
 
 /* ---- settings ---- */
 function setSpeed(i){
-  speedIx=i; lsSet('domSpeed',String(i));
+  speedIx=i; lsSet('domSpeed',SPEEDS[i][0]);
   const b=$('speedBtn'); if(b) b.textContent='Speed: '+SPEEDS[speedIx][0];
 }
-function loadSettings(){ const i=parseInt(lsGet('domSpeed'),10); if(i>=0&&i<SPEEDS.length) setSpeed(i); }
+function loadSettings(){ const v=lsGet('domSpeed'), old={'0':'Normal','1':'Fast','2':'Slow'}, i=SPEEDS.findIndex(s=>s[0]===(old[v]||v)); setSpeed(i>=0?i:1); }
 
 /* ---- icons: one line-icon set, drawn in the button's own colour ---- */
 const ic=(body)=>`<svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -115,8 +115,8 @@ function renderHome(){
       ${netNote}<p class="err center" id="hErr"></p>`;
   } else if(homeView==='marathon'){
     h=`${back}<h2>Marathon</h2>
-      <p class="sub" style="margin:0">Win round after round against the computer. Every round you win, pick an end of the line and the next round grows from it in a new direction. Lose a round and the run is over.</p>
-      <p class="sub muted" style="margin:0">Your best run: ${(()=>{try{return parseInt(localStorage.getItem('domBestRun'),10)||0}catch(e){return 0}})()} rounds</p>
+      <p class="sub" style="margin:0">Win round after round against the computer. After each win, pick an end of the line: that tile starts the next round in fresh space. Lose one round and the run is over.</p>
+      <p class="sub muted" style="margin:0">${(()=>{const n=(()=>{try{return parseInt(localStorage.getItem('domBestRun'),10)||0}catch(e){return 0}})(); return n?`Your best run: ${n} round${n===1?'':'s'}`:'No runs yet.';})()}</p>
       <div class="hcol">
         <button class="hbtn primary" data-h="mara-team"><span class="ic">${ICONS.team}</span><span><b>Team rules</b><small>Can't play? The player before you gives you a tile.</small></span></button>
         <button class="hbtn" data-h="mara-normal"><span class="ic">${ICONS.normal}</span><span><b>Normal</b><small>Can't play? You pass.</small></span></button>
@@ -142,14 +142,16 @@ function renderHome(){
     h=`${back}<h2>Settings</h2>${nameField('Your name')}
       <label class="hlab">Computer players' speed</label>
       <div class="seg">${SPEEDS.map((s,i)=>`<button class="${i===speedIx?'on':''}" data-speed="${i}">${s[0]}</button>`).join('')}</div>
-      <div class="hcol"><button class="btn" data-h="save-settings">Save</button></div><p class="err" id="hErr"></p>`;
+      <div class="hcol"><button class="btn" data-h="save-settings">Done</button></div><p class="err" id="hErr"></p>`;
   } else if(homeView==='rules'){
-    h=`${back}<div class="seg tabs"><button class="${rulesTab==='team'?'on':''}" data-h="rules-team">Team rules</button><button class="${rulesTab==='normal'?'on':''}" data-h="rules-normal">Normal</button><button class="${rulesTab==='marathon'?'on':''}" data-h="rules-marathon">Marathon</button></div>
-      <div class="rules">${rulesTab==='team'?RULES_TEAM:rulesTab==='normal'?RULES_NORMAL:RULES_MARATHON}</div>`;
+    h=`<div class="rhead">${back}<div class="seg tabs"><button class="${rulesTab==='team'?'on':''}" data-h="rules-team">Team rules</button><button class="${rulesTab==='normal'?'on':''}" data-h="rules-normal">Normal</button><button class="${rulesTab==='marathon'?'on':''}" data-h="rules-marathon">Marathon</button></div></div>
+      <div class="rules">${rulesHTML(rulesTab)}</div>`;
   }
-  c.innerHTML=h; c.scrollTop=0; c.classList.toggle('anchored',homeView==='main');
+  c.innerHTML=h; c.scrollTop=0; c.classList.toggle('anchored',homeView==='main'); c.classList.toggle('top',homeView==='rules'); $('home').scrollTop=0;
   c.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>homeAction(b.dataset.h));
-  c.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{ c.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('on',x===b)); });
+  c.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{ c.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('on',x===b)); setSpeed(+b.dataset.speed); });
+  const nf=$('hName'); if(nf&&homeView==='settings') nf.addEventListener('change',()=>{ if(nf.value.trim()) lsSet('domName',cleanName(nf.value)); });
+  syncBack();
   const code=$('hCode'); if(code) code.addEventListener('keydown',e=>{ if(e.key==='Enter') homeAction('join'); });
 }
 function homeErr(t){ const e=$('hErr'); if(e) e.textContent=t; }

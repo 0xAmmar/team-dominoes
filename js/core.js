@@ -1,7 +1,7 @@
 /* ================= basics ================= */
 const TARGET=151;
 let G=null, me=0, NET=null, ROOM, selKey=null, pending=false, lastSeq=-1, menuView=null;
-let SPEEDS=[['Normal',900],['Fast',380],['Slow',1500]],speedIx=0;
+let SPEEDS=[['Slow',1500],['Normal',900],['Fast',380]],speedIx=1;
 const delay=()=>SPEEDS[speedIx][1];
 const TEAM=p=>p%2;
 const isTeam=()=>!G||G.mode!=='normal';

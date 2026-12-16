@@ -23,12 +23,12 @@ function startRound(){
   if(M){ G.line=[[M.open[0],M.open[1]]]; G.L=M.open[0]; G.R=M.open[1]; G.anchor=0; G.lastIdx=0; G.useSixSix=false; }
   if(isTeam()) for(let p=0;p<4;p++) for(let n=0;n<=6;n++){
     const c=G.hands[p].filter(t=>has(t,n)).length;
-    if(c>=5){ G.phase='declare'; G.result={p,n,c}; addLog(`${G.names[p]} declared ${c} tiles with ${n} — reshuffle.`); commit(); return; }
+    if(c>=5){ G.phase='declare'; G.result={p,n,c}; addLog(`${G.names[p]} had ${c} tiles with a ${n}, so the tiles were reshuffled.`); commit(); return; }
   }
   G.replay=false;
   if(G.useSixSix) G.starter=G.hands.findIndex(h=>h.some(t=>t[0]===6&&t[1]===6));
   G.turn=G.starter; G.phase='play';
-  addLog(`Round ${G.round}: ${G.names[G.starter]} opens${G.useSixSix?' with the 6/6':''}.`);
+  addLog(`Round ${G.round}: ${G.names[G.starter]} ${G.names[G.starter]==='You'?'open':'opens'}${G.useSixSix?' with the 6/6':''}.`);
   commit();
 }
 function legal(p){
@@ -53,7 +53,7 @@ function doPlay(p,i,side,slam){
 function handlePass(p){
   G.passes++; G.flags[p]='passed';
   if(G.passes>=4){ addLog(`${G.names[p]} couldn't play — 4 passes in a row.`); endRound({type:'locked'}); return; }
-  if(!isTeam()){ addLog(`${G.names[p]} passed.`); G.turn=(p+1)%4; commit(); return; }
+  if(!isTeam()){ addLog(`${G.names[p]} ${G.names[p]==='You'?'pass':'passed'}.`); G.turn=(p+1)%4; commit(); return; }
   const g=(p+3)%4;
   G.phase='give'; G.giver=g; G.receiver=p;
   addLog(`${G.names[p]} couldn't play — ${G.names[g]} ${G.names[g]==='You'?'give':'gives'} a tile.`);
@@ -92,7 +92,7 @@ function endRound(info){
   G.result={type:info.type,winner,w,l,T,pts,awarded,opened,stayed,starter,over:G.scores[l]>=TARGET};
   G.history.push({r:G.round,w,l,type:info.type,awarded,stayed,T,scores:[...G.scores]});
   if(G.mara) maraRoundEnd(w);
-  addLog(`${G.names[w]} and ${G.names[w+2]} won the round; ${G.names[l]} and ${G.names[l+2]} get +${awarded}.`);
+  addLog(`${G.names[w]} and ${G.names[w+2]} won the round; ${G.names[l]} and ${G.names[l+2]} ${stayed?'score nothing (count still closed)':'get +'+awarded}.`);
   commit();
 }
 function advance(pick){
@@ -109,7 +109,7 @@ function advance(pick){
 // and the limit rises by 151.
 function newMarathon(){
   let best=0; try{ best=parseInt(localStorage.getItem('domBestRun'),10)||0; }catch(e){}
-  return {step:0,path:[],join:null,vertical:null,open:null,live:null,liveN:0,wins:0,games:0,limit:TARGET,best};
+  return {step:0,rounds:[],cell:[0,0],cur:null,open:null,wins:0,games:0,limit:TARGET,best};
 }
 function maraRoundEnd(w){
   const M=G.mara, r=G.result;
@@ -168,7 +168,7 @@ function schedule(){
 function validTile(t){return Array.isArray(t)&&t.length===2&&t.every(x=>Number.isInteger(x)&&x>=0&&x<=6);}
 function applyAct(seat,a){
   if(!G||!a||typeof a!=='object') return;
-  if(G.ctrl[seat]==='b'){ G.ctrl[seat]='h'; addLog(`${G.names[seat]} is back.`); }   // a real action means the human is here again
+  if(G.ctrl[seat]==='b'){ G.ctrl[seat]='h'; addLog(`${G.names[seat]} ${G.names[seat]==='You'?'are':'is'} back.`); }   // a real action means the human is here again
   if(a.k==='next'){ advance(a.pick); return; }
   if(!validTile(a.t)) return;
   const i=G.hands[seat].findIndex(t=>t[0]===a.t[0]&&t[1]===a.t[1]); if(i<0) return;

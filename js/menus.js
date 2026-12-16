@@ -1,24 +1,35 @@
 /* ================= menus ================= */
-const RULES_TEAM=`<h2>Team rules</h2>
-  <h3>Setup</h3><ul><li>Two teams; partners sit opposite. Double-six set, 7 tiles each, no draw pile.</li><li>The 0/0 is worth 20; every other tile is worth its pips. No signalling.</li></ul>
-  <h3>Reshuffle</h3><ul><li>Anyone holding 5+ tiles with the same number must declare it before play; everything is redealt. 4 is allowed. The game checks this automatically.</li></ul>
-  <h3>Starting</h3><ul><li>Round 1: the 6/6 holder opens with the 6/6. Later rounds: the player who went out opens with any tile. After a locked round, the player who locked it opens.</li></ul>
-  <h3>Playing</h3><ul><li>Match an open end. Doubles don't branch. No take-backs.</li></ul>
-  <h3>The Give Rule</h3><ul><li>Can't play? You don't draw — the player before you gives you a tile of their choice, and your turn passes.</li><li>Giving away your last tile ends the round (your team wins it).</li></ul>
-  <h3>Locked round</h3><ul><li>4 passes in a row: the lower team total wins, and the other team adds its own total to its score. A tie is replayed with no score. Either way, the player who locked it starts the next round.</li></ul>
-  <h3>Scoring</h3><ul><li>The losing team adds the pips left in its own hands to its score. The winning team adds nothing.</li><li>A team's first points must be 20+ to open its count; otherwise they don't count.</li><li>The first team to reach 151 loses.</li></ul>`;
-const RULES_NORMAL=`<h2>Normal dominoes</h2>
-  <h3>Setup</h3><ul><li>Two teams; partners sit opposite. Double-six set, 7 tiles each, no draw pile. Every tile is worth its pips (0/0 = 0).</li></ul>
-  <h3>Play</h3><ul><li>Round 1: the 6/6 holder opens with the 6/6. Later rounds: the player who went out opens with any tile; after a locked round, the player who locked it opens.</li><li>Match an open end. If you can't play, you pass.</li></ul>
-  <h3>Ending</h3><ul><li>First player out wins the round for their team. If all four pass in a row, the lower team total wins and the other team adds its own total; a tie is replayed.</li></ul>
-  <h3>Scoring</h3><ul><li>The losing team adds the pips left in its own hands to its score. The winning team adds nothing.</li><li>The first team to reach 151 loses.</li></ul>`;
-const RULES_MARATHON=`<h2>Marathon</h2>
-  <h3>The run</h3><ul><li>You and a bot partner play round after round against two bots, with Team rules or Normal.</li><li>Lose any round and the run is over. Your result is how many rounds you won in a row.</li></ul>
-  <h3>The line keeps going</h3><ul><li>Every round you win, pick one end of the line. That tile starts the next round, and the new line grows from it at 90 degrees.</li><li>The end you didn't pick is closed. Older rounds stay on the table, faded.</li></ul>
-  <h3>Dealing</h3><ul><li>The starting tile is already on the table, so 27 tiles are dealt: one player on each team gets 6 and one tile stays face down.</li></ul>
-  <h3>Points</h3><ul><li>The losing team adds the pips left in its own hands, as usual.</li><li>Each time the other team passes the limit (151, then 302, then 453 and so on), you win a game.</li></ul>`;
+/* How to play: a short summary first, then numbered steps with small tile pictures, then the fine print folded away. */
+const rTile=(a,b,v)=>`<span class="rt">${tileSVG(a,b,!!v,18)}</span>`;
+const rStep=(t,body,pic)=>`<li><div class="rs-t">${t}</div><div class="rs-b">${body}</div>${pic?`<div class="rs-pic">${pic}</div>`:''}</li>`;
+const rMore=(t,body)=>`<details class="rmore"><summary>${t}</summary><p>${body}</p></details>`;
+const rLine=`<span class="rline">${rTile(6,3)}${rTile(3,5)}${rTile(5,5,1)}${rTile(5,1)}</span>`;
+function rulesHTML(kind){
+  if(kind==='marathon') return `<div class="rsum"><p>You and a computer partner play round after round against the computer.</p><p><b>Lose one round and the run is over.</b></p></div>
+    <ol class="rsteps">
+    ${rStep('Win the round','Play with Team rules or Normal rules, whichever you picked.')}
+    ${rStep('Pick an end','Choose one end tile of the line. That tile starts the next round in fresh space next to the last one, and everyone gets new tiles.')}
+    ${rStep('Deal','The starting tile is already on the table, so 27 tiles are dealt: one player on each team gets 6, and one tile stays face down.')}
+    ${rStep('Win games','Points work as usual. Each time the other team reaches the limit (151, then 302, then 453 and so on), you win a game and the run carries on.')}
+    ${rStep('Your result','How many rounds in a row you won. The round-end screen shows a map of your whole path.')}
+    </ol>`;
+  const team=kind==='team';
+  return `<div class="rsum"><p>Two teams of two. Partners sit opposite each other.</p><p>Play all your tiles to win the round. <b>Points count against you</b>, and the first team to reach <b>151 loses</b>.</p></div>
+    <ol class="rsteps">
+    ${rStep('Deal','Double-six set, 7 tiles each, nothing left over. '+(team?'The 0/0 counts as 20. Every other tile counts its dots.':'Every tile counts its dots, so the 0/0 counts as 0.'),team?rTile(0,0):'')}
+    ${rStep('Start','Round 1: whoever has the 6/6 plays it first. After that, the player who went out starts the next round.')}
+    ${rStep('Play','Match the number on either open end. Doubles sit across the line and don’t open new branches.',rLine)}
+    ${team?rStep('Can’t play?','You don’t draw. The player before you gives you a tile of their choice, and your turn passes. If that leaves the giver with no tiles, the giver’s team wins the round.'):rStep('Can’t play?','You pass, and it’s the next player’s turn.')}
+    ${rStep('Score','When a player goes out, their team wins the round. The other team adds the dots left in both their hands to its own score.')}
+    </ol>
+    <h3 class="rfine">Fine print</h3>
+    ${team?rMore('Opening your score','A team’s first points only count if they are 20 or more. Until then the score stays at 0 and shows “closed”.'):''}
+    ${rMore('Locked round','If all four players pass in a row, or both ends need a number whose seven tiles are all down, the round is locked. Each team adds up its tiles: the lower total wins and the other team adds its own total. A tie is replayed with no points. Whoever played the last tile starts the next round.')}
+    ${team?rMore('Reshuffle','If anyone is dealt 5 or more tiles with the same number, all tiles are reshuffled and dealt again. The game does this for you. Four of a number is fine.'):''}
+    ${rMore('Table manners','No hints or signals to your partner, and no taking back a tile once it’s played.')}`;
+}
 function startMarathon(mode){ leaveTable(); quitLocal(); menuView=null; renderMenu(); me=0; createGame(mode,['You','East','Partner','West'],['h','b','b','b'],{marathon:true}); }
-function openMenu(v){menuView=v;renderMenu();}
+function openMenu(v){menuView=v; const mo=$('more'); if(mo) mo.classList.remove('show'); renderMenu(); syncBack();}
 // stop a game against the computer (pending bot moves see the phase change and do nothing)
 function quitLocal(){ if(G&&!NET){ G.phase='idle'; G=null; me=0; render(); } }
 function renderMenu(){
@@ -29,9 +40,9 @@ function renderMenu(){
   let h='';
   if(menuView==='ingame'){
     h=`<h2>Menu</h2>`;
-    if(NET) h+=`<p>You're at table <span class="code">${NET.code}</span></p><div class="col"><button class="btn alt" data-a="close">Back to game</button><button class="btn alt" data-a="leave">Leave table</button></div>`;
+    if(NET) h+=`<p>You're at table <span class="code">${NET.code}</span></p><div class="col"><button class="btn" data-a="close">Back to game</button><button class="btn alt" data-a="hist">Score history</button><button class="btn alt" data-a="leave">Leave table</button></div>`;
     else h+=`<div class="col"><button class="btn" data-a="close">Resume</button>
-      ${G?'<button class="btn alt" data-a="restart">Restart this game</button>':''}
+      ${G?'<button class="btn alt" data-a="hist">Score history</button><button class="btn alt" data-a="restart">Restart this game</button>':''}
       <button class="btn alt" data-a="home">Quit to home</button></div>`;
   } else if(menuView==='online'){
     h=`<h2>Play online</h2><p>Your name</p><input class="txt" id="nameIn" maxlength="16" placeholder="Your name" value="${esc(lsGet('domName'))}">
@@ -71,7 +82,8 @@ function renderMenu(){
       <tbody>${rows}</tbody><tfoot><tr><td>Total</td><td>${G.scores[my]}</td><td>${G.scores[1-my]}</td></tr></tfoot></table>`:'<p class="muted">No rounds finished yet.</p>')
       +`<div class="col"><button class="btn alt" data-a="close">Close</button></div>`;
   } else if(menuView==='rules'){
-    h=(isTeam()?RULES_TEAM:RULES_NORMAL)+`<div class="col"><button class="btn alt" data-a="close">Close</button></div>`;
+    const k=G&&G.mara?'marathon':isTeam()?'team':'normal';
+    h=`<div class="rtop"><h2>${k==='marathon'?'Marathon':k==='team'?'Team rules':'Normal rules'}</h2><button class="xbtn" data-a="close" aria-label="Close">Close</button></div><div class="rules">${rulesHTML(k)}</div>`+(k==='marathon'?`<div class="rules">${rulesHTML(isTeam()?'team':'normal')}</div>`:'')+`<div class="col"><button class="btn alt" data-a="close">Close</button></div>`;
   }
   c.innerHTML=h;
   c.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>menuAction(b.dataset.a));
@@ -94,6 +106,7 @@ function menuAction(a){
   else if(a==='restart'){ if(G&&!NET){ const m=G.mode, mara=!!G.mara; quitLocal(); if(mara) startMarathon(m); else menuAction(m); } }
   else if(a==='share'||a==='copy'){ shareAction(a); }
   else if(a==='close'){ openMenu(null); }
+  else if(a==='hist'){ openMenu('history'); }
   else if(a==='create'||a==='join'){
     const name=$('nameIn').value; if(!name.trim()){ $('onErr').textContent='Enter your name first.'; return; }
     let code;
