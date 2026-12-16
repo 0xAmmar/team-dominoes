@@ -2,7 +2,7 @@
 const CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ';
 const newCode=()=>Array.from({length:4},()=>CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]).join('');
 const cleanName=s=>String(s||'').replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯]/g,'').trim().slice(0,16)||'Player';
-async function enterTable(role,code,name){
+async function enterTable(role,code,name,mode){
   name=cleanName(name); lsSet('domName',name);
   let r;
   for(let tries=0;;tries++){
@@ -16,7 +16,7 @@ async function enterTable(role,code,name){
   NET={role,code,name,r,actN:0,seen:{},myPeer:null,hostPeer:null,found:false};
   G=null; me=0; pending=false; selKey=null;
   if(role==='host'){
-    NET.lobby={mode:'team',started:false,seats:[{peer:'HOST',name},null,null,null]};
+    NET.lobby={mode:mode==='normal'?'normal':'team',started:false,seats:[{peer:'HOST',name},null,null,null]};
     await r.presence({code,name,host:true,want:null,act:null,st:{lobby:NET.lobby,g:null}}).catch(()=>{});
   } else {
     await r.presence({code,name,host:null,want:null,act:null,st:null}).catch(()=>{});
@@ -91,7 +91,8 @@ function lobbySeat(s){
   const L=NET.lobby, x=L&&L.seats[s];
   const mineSeat=NET.role==='host'?x&&x.peer==='HOST':x&&x.peer===NET.myPeer;
   const free=!x||x.left;
-  return `<div class="seatbox"><b>${free?'<span class="muted">Empty — bot plays</span>':esc(x.name)+(mineSeat?' (you)':'')}</b>${free?`<button class="btn alt" data-sit="${s}">Sit here</button>`:''}</div>`;
+  if(free) return `<button class="seat2 empty" data-sit="${s}"><span class="av">+</span><span>Sit here</span></button>`;
+  return `<div class="seat2${mineSeat?' me':''}"><span class="av">${esc(x.name.trim().charAt(0).toUpperCase()||'?')}</span><span class="nm2">${esc(x.name)}${mineSeat?' <small>(you)</small>':''}</span></div>`;
 }
 function startOnline(){
   const L=NET.lobby;
