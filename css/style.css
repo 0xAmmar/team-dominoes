@@ -95,7 +95,7 @@ svg.t{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .card h2{margin:0 0 6px;font-size:20px}
 .card p{margin:6px 0;line-height:1.4;font-size:14px}
 .card h3{font-size:14px;margin:12px 0 4px;color:var(--us)}
-.card ul{padding-left:18px;margin:4px 0;font-size:13px;line-height:1.45}
+.card ul{padding-inline-start:18px;margin:4px 0;font-size:13px;line-height:1.45}
 .rhand{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:3px 0 8px}
 .rrow{font-size:13px;display:flex;justify-content:space-between}
 .pts{font-size:15px;font-weight:700;margin-top:8px}
@@ -172,7 +172,7 @@ input.txt{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2c6b
 .invcode{margin:0;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px}
 .hbtn{justify-content:flex-start}
 .hcol{display:flex;flex-direction:column;gap:10px;margin-top:6px}
-.hbtn{display:flex;align-items:center;gap:14px;text-align:left;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.22);color:var(--ink);
+.hbtn{display:flex;align-items:center;gap:14px;text-align:start;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.22);color:var(--ink);
   border-radius:16px;padding:14px 16px;cursor:pointer;font-size:16px;transition:transform .1s}
 .hbtn:active{transform:scale(.98)}
 .hbtn b{display:block;font-size:17px} .hbtn small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
@@ -208,7 +208,7 @@ input.txt{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2c6b
 .lteam{display:flex;flex-direction:column;gap:8px}
 .lt{font-size:15px;font-weight:700;color:var(--us);text-align:center}
 .lteam.b .lt{color:var(--them)}
-.seat2{width:100%;font:inherit;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1);color:var(--ink);font-size:15px;text-align:left}
+.seat2{width:100%;font:inherit;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1);color:var(--ink);font-size:15px;text-align:start}
 .seat2 .av{width:34px;height:34px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:var(--us);color:#2a2000}
 .lteam.b .seat2 .av{background:var(--them);color:#3a0f08}
 .seat2 .nm2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .seat2 small{color:var(--muted);font-weight:400}
@@ -238,7 +238,7 @@ header .score{cursor:pointer}
 .hist td small{color:var(--muted);font-size:11px}
 .hist td:nth-child(2){color:var(--us)} .hist td:nth-child(3){color:var(--them)} .hist td.muted{color:var(--muted)}
 .hist tfoot td{font-weight:800;font-size:17px;border-bottom:0;padding-top:10px}
-.hist th:first-child,.hist td:first-child{text-align:left;color:var(--ink)}
+.hist th:first-child,.hist td:first-child{text-align:start;color:var(--ink)}
 .re-total.them{color:var(--them)}
 
 /* ---- logo: title etched into one domino, English half and Arabic half ---- */
@@ -261,7 +261,7 @@ header .score{cursor:pointer}
 .sline{width:100%;display:flex;align-items:baseline;gap:10px;background:rgba(0,0,0,.25);border-radius:12px;padding:10px 12px}
 .sline span{font-size:14px;color:var(--muted)} .sline b{font-size:22px;font-weight:800;color:var(--them);font-variant-numeric:tabular-nums}
 .sline.mine b{color:var(--them)} .sline:not(.mine) b{color:var(--us)}
-.sline small{margin-left:auto;color:var(--muted);font-size:13px}
+.sline small{margin-inline-start:auto;color:var(--muted);font-size:13px}
 .re-lab.gold{color:var(--us);font-weight:700}
 .pickq{text-align:center;font-weight:700;margin:14px 0 8px}
 .mpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
