@@ -1,7 +1,7 @@
 /* ================= basics ================= */
 const TARGET=151;
 let G=null, me=0, NET=null, ROOM, selKey=null, pending=false, lastSeq=-1, menuView=null;
-let SPEEDS=[['Normal',900],['Fast',380],['Slow',1500]],speedIx=0;
+let SPEEDS=[['Slow',1500],['Normal',900],['Fast',380]],speedIx=1;
 const delay=()=>SPEEDS[speedIx][1];
 const TEAM=p=>p%2;
 const isTeam=()=>!G||G.mode!=='normal';
@@ -12,7 +12,7 @@ const tkey=t=>t[0]+'-'+t[1];
 const engine=()=>!NET||NET.role==='host';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-const nm=s=>s===me?'You':G.names[s];
+const nm=s=>s===me?t('you'):seatName(G.names[s]);
 const nmH=s=>esc(nm(s));
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};

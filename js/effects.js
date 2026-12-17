@@ -1,5 +1,4 @@
 /* ================= pop-ups: words etched on a big domino ================= */
-const GIVE_WORDS=['NO MOVE!','STUCK!','PAY UP!','HAND IT OVER!','BLOCKED!'];
 function showTile(word,sub,{red=false,life=1.9}={}){
   const fx=$('fx'); const d=document.createElement('div'); d.className='dtile-wrap';
   const tilt=(Math.random()<.5?-1:1)*(2+Math.random()*2);
@@ -17,19 +16,19 @@ function fxCheck(){
   if(G.phase==='give'){
     const k=`g|${G.round}|${G.giver}|${G.receiver}|${G.passes}|${G.line.length}|${G.hands[G.receiver].length}`;
     if(k!==fxSeen){ fxSeen=k;
-      const word=GIVE_WORDS[Math.floor(Math.random()*GIVE_WORDS.length)];
-      const sub=G.receiver===me?`${nm(G.giver)} gives you a tile`:G.giver===me?`Give ${nm(G.receiver)} a tile`:`${nm(G.giver)} gives ${nm(G.receiver)} a tile`;
+      const W=t('give_words'), word=W[Math.floor(Math.random()*W.length)];
+      const sub=G.receiver===me?t('fx_gives_you',{g:nm(G.giver)}):G.giver===me?t('fx_give',{r:nm(G.receiver)}):t('fx_gives',{g:nm(G.giver),r:nm(G.receiver)});
       showTile(word,sub);
     }
   } else if(G.phase==='roundEnd'){
     const k=`r|${G.round}|${G.seq}`;
     if(k!==fxSeen){ fxSeen=k;
       const r=G.result, my=TEAM(Math.max(me,0)), won=r&&!r.tie&&r.w===my;
-      if(r&&G.mara&&r.runOver) showTile('RUN OVER!',`${G.mara.wins} round${G.mara.wins===1?'':'s'} won`,{life:2.2});
-      else if(r&&G.mara&&r.gameWon) showTile('GAME WON!',`They passed ${r.gameWon}`,{red:true,life:2.2});
-      else if(r&&G.mara&&r.maraWin) showTile('ROUND WON!','Pick where to go next');
-      else if(r&&r.over) showTile('GAME OVER!',won?'Your team wins':'Your team loses',{red:won,life:2.2});
-      else showTile('ROUND OVER!',r&&r.type==='locked'?'Locked':'');
+      if(r&&G.mara&&r.runOver) showTile(t('fx_run_over'),t('fx_rounds',{n:G.mara.wins}),{life:2.2});
+      else if(r&&G.mara&&r.gameWon) showTile(t('fx_game_won'),t('fx_passed',{n:r.gameWon}),{red:true,life:2.2});
+      else if(r&&G.mara&&r.maraWin) showTile(t('fx_round_won'),t('fx_pick'));
+      else if(r&&r.over) showTile(t('fx_game_over'),won?t('fx_team_wins'):t('fx_team_loses'),{red:won,life:2.2});
+      else showTile(t('fx_round_over'),r&&r.type==='locked'?t('fx_locked'):'');
       overlayHoldUntil=Date.now()+1700;
       setTimeout(()=>{ if(G&&G.phase==='roundEnd') renderOverlay(); },1750);
     }

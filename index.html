@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Domino: Tasleem</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Lalezar&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Bangers&family=Lalezar&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="app">
   <header>
-    <div class="score us"><span class="lab">Us</span><span class="num" id="scUs">0</span><span class="badge" id="opUs">closed</span></div>
+    <div class="score us"><span class="lab" id="labUs">Us</span><span class="num" id="scUs">0</span><span class="badge" id="opUs">closed</span></div>
     <div class="mid-h"><button class="iconbtn" id="moreBtn" aria-label="Game menu" title="Menu">☰</button>
-      <div id="more"><b id="rnd">Round 1</b><span id="modeLab">Team rules</span><button class="iconbtn" id="modeBtn">Menu</button><button class="iconbtn" id="rulesBtn">Rules</button><button class="iconbtn" id="speedBtn">Speed: Normal</button></div></div>
-    <div class="score them"><span class="lab">Them</span><span class="num" id="scThem">0</span><span class="badge" id="opThem">closed</span></div>
+      <div id="more"><b id="rnd">Round 1</b><span id="modeLab">Team rules</span><button class="iconbtn" id="histBtn">Score history</button><button class="iconbtn" id="rulesBtn">Rules</button><button class="iconbtn" id="speedBtn">Speed: Normal</button><button class="iconbtn" id="modeBtn">Restart or quit</button></div></div>
+    <div class="score them"><span class="lab" id="labThem">Them</span><span class="num" id="scThem">0</span><span class="badge" id="opThem">closed</span></div>
   </header>
   <div id="table">
     <div id="board"></div>
@@ -33,6 +33,7 @@
 <div class="modal" id="menu" style="z-index:20"><div class="card" id="menuCard"></div></div>
 
 <script src="js/vendor/peerjs.min.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/core.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/effects.js"></script>
