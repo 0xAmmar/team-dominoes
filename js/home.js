@@ -90,6 +90,59 @@ const ruleBtns=(pre)=>`<div class="hcol">
         <button class="hbtn primary" data-h="${pre}-team"><span class="ic">${ICONS.team}</span><span><b>${t('mode_team')}</b><small>${t('team_desc')}</small></span></button>
         <button class="hbtn" data-h="${pre}-normal"><span class="ic">${ICONS.normal}</span><span><b>${t('mode_normal')}</b><small>${t('normal_desc')}</small></span></button>
       </div>`;
+/* Language swap: the title tile is lifted off the table, the language changes, and the new
+   title slams back down with a shake and a cloud of dust. Elsewhere (Settings) it just fades. */
+let swapping=false;
+function swapLang(l){
+  if(swapping) return;
+  const keep=$('hName')?$('hName').value:null;
+  const apply=()=>{ setLang(l); renderHome(); render(); if(keep!==null&&$('hName')) $('hName').value=keep; };
+  const brand=document.querySelector('#homeCard .brand'), c=$('homeCard');
+  const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!brand||still||!brand.animate){ apply(); return; }
+  swapping=true;
+  const rest=[...c.children].filter(e=>e!==brand&&!e.classList.contains('lang'));
+  rest.forEach(e=>e.animate([{opacity:1},{opacity:0,transform:'translateY(6px)'}],{duration:180,fill:'forwards'}));
+  const up=brand.animate([{transform:'none'},{transform:'translateY(-34px) scale(1.08) rotate(4deg)',offset:.45},{transform:'translateY(-150px) scale(1.25) rotate(10deg)',opacity:0}],{duration:240,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});
+  up.onfinish=()=>{
+    apply();
+    const nb=document.querySelector('#homeCard .brand'), nc=$('homeCard');
+    const others=[...nc.children].filter(e=>e!==nb&&!e.classList.contains('lang'));
+    others.forEach(e=>e.style.opacity='0');
+    if(!nb){ swapping=false; others.forEach(e=>e.style.opacity=''); return; }
+    const landed=(nb.querySelector('.brand-tile')||nb).getBoundingClientRect();
+    const down=nb.animate([
+      {transform:'translateY(-170px) scale(1.35) rotate(-9deg)',opacity:0},
+      {transform:'translateY(-150px) scale(1.32) rotate(-8deg)',opacity:1,offset:.12},
+      {transform:'translateY(0) scale(1) rotate(0deg)',offset:.62,easing:'cubic-bezier(.2,0,.4,1)'},
+      {transform:'translateY(3px) scale(1.04,.9) rotate(0deg)',offset:.72},
+      {transform:'translateY(-4px) scale(.99,1.02)',offset:.86},
+      {transform:'none'}],{duration:560,easing:'cubic-bezier(.55,0,.9,.45)'});
+    setTimeout(()=>brandDust(landed),560*.62+90);
+    down.onfinish=()=>{
+      others.forEach((e,i)=>{ e.style.opacity=''; e.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:260,delay:i*45,easing:'ease-out',fill:'backwards'}); });
+      swapping=false;
+    };
+  };
+}
+function brandDust(r){
+  const base=r.bottom-8, home=$('home');
+  home.animate([{transform:'none'},{transform:'translate(-5px,4px)'},{transform:'translate(5px,-3px)'},{transform:'translate(-3px,2px)'},{transform:'translate(2px,-1px)'},{transform:'none'}],{duration:420});
+  if(navigator.vibrate) try{ navigator.vibrate([0,40]); }catch(e){}
+  const puff=(x,y,s,dx,dy,dur,cls)=>{
+    const p=document.createElement('div'); p.className=cls;
+    const hh=cls==='dustring'?s/5:s; Object.assign(p.style,{left:(x-s/2)+'px',top:(y-hh/2)+'px',width:s+'px',height:hh+'px'}); document.body.appendChild(p);
+    const a=p.animate([{transform:'translate(0,0) scale(.4)',opacity:.9},{transform:`translate(${dx*.6}px,${dy*.6}px) scale(1)`,opacity:.7,offset:.35},{transform:`translate(${dx}px,${dy}px) scale(1.5)`,opacity:0}],{duration:dur,easing:'cubic-bezier(.1,.75,.3,1)'});
+    a.onfinish=()=>p.remove(); setTimeout(()=>p.isConnected&&p.remove(),dur+150);
+  };
+  // soft clouds rolling out from under both sides of the tile
+  for(let i=0;i<22;i++){ const side=i%2?1:-1, x=r.left+r.width*(.5+side*(.2+Math.random()*.32));
+    puff(x,base,34+Math.random()*40,side*(50+Math.random()*90),-(10+Math.random()*45),900+Math.random()*500,'dustcloud'); }
+  puff(r.left+r.width/2,base,r.width*.9,0,-14,700,'dustring');
+  // grit kicked up
+  for(let i=0;i<26;i++){ const x=r.left+Math.random()*r.width;
+    puff(x,base,2+Math.random()*4,(x-(r.left+r.width/2))*.5+(Math.random()-.5)*60,-(30+Math.random()*80),550+Math.random()*400,'dust'); }
+}
 function renderHome(){
   const c=$('homeCard'), name=myName(), netOK=!!ROOM;
   const back=`<button class="hback" data-h="main" aria-label="${t('back_plain')}">${t('back')}</button>`;
@@ -143,7 +196,7 @@ function renderHome(){
   }
   c.innerHTML=h; c.scrollTop=0; c.classList.toggle('anchored',homeView==='main'); c.classList.toggle('top',homeView==='rules'); $('home').scrollTop=0;
   c.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>homeAction(b.dataset.h));
-  c.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ const keep=$('hName')?$('hName').value:null; setLang(b.dataset.lang); renderHome(); render(); if(keep!==null&&$('hName')) $('hName').value=keep; });
+  c.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ if(b.dataset.lang!==LANG) swapLang(b.dataset.lang); });
   c.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{ c.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('on',x===b)); setSpeed(+b.dataset.speed); });
   const nf=$('hName'); if(nf&&homeView==='settings') nf.addEventListener('change',()=>{ if(nf.value.trim()) lsSet('domName',cleanName(nf.value)); });
   syncBack();
