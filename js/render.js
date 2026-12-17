@@ -14,50 +14,13 @@ function fanHTML(d,n){
   }
   return `<div class="fan f${d}">${h}</div>`;
 }
-/* Board layout: the line snakes across a grid of half-tile units. The opening tile sits in the
-   middle row; the right end grows rightwards and turns 90° downwards at the edge, the left end
-   grows leftwards and turns 90° upwards. Corner tiles are laid vertically, like on a real table. */
-function snakeLayout(Wn){
-  const line=G.line,n=line.length,items=[],isD=t=>t[0]===t[1];
-  let A=Number.isInteger(G.anchor)?G.anchor:Math.floor(n/2); A=Math.min(Math.max(A,0),n-1);
-  const a0=line[A],d0=isD(a0),c0=Math.max(0,Math.floor(Wn/2)-(d0?0:1));
-  items.push({x:c0,y:d0?-0.5:0,w:d0?1:2,h:d0?2:1,a:a0[0],b:a0[1],v:d0,k:A});
-  const walk=side=>{
-    const R=side==='R'; let dir=R?1:-1,vy=R?1:-1,by=0,x=R?c0+(d0?1:2):c0-1,afterCorner=false; // by = top of the current row
-    const ks=[]; if(R){for(let k=A+1;k<n;k++)ks.push(k);} else {for(let k=A-1;k>=0;k--)ks.push(k);}
-    for(const k of ks){
-      const t=line[k],d=isD(t),w=d?1:2,back=R?t[0]:t[1],fwd=R?t[1]:t[0];
-      const fits=dir>0?x+w-1<=Wn-2:x-w+1>=1;           // keep the outer column free for the corner
-      if(!fits){                                          // 90° corner: this tile goes vertical
-        const cx=Math.min(Math.max(x,0),Wn-1);
-        items.push({x:cx,y:vy>0?by:by-1,w:1,h:2,a:vy>0?back:fwd,b:vy>0?fwd:back,v:true,k});
-        by+=2*vy; dir=-dir; x=cx; afterCorner=true; continue; // next tile hangs off the corner on the new row
-      }
-      if(d&&afterCorner){                                 // a double straight after a corner continues the vertical run
-        items.push({x,y:vy>0?by:by-1,w:1,h:2,a:t[0],b:t[1],v:true,k}); by+=2*vy; continue;
-      }
-      if(d){ items.push({x,y:by-0.5,w:1,h:2,a:t[0],b:t[1],v:true,k}); x+=dir; }   // doubles sit centred on the row
-      else { items.push({x:dir>0?x:x-1,y:by,w:2,h:1,a:dir>0?back:fwd,b:dir>0?fwd:back,v:false,k}); x+=2*dir; }
-      afterCorner=false;
-    }
-    items.push({chip:R?G.R:G.L,x:Math.min(Math.max(x,0),Wn-1),y:by,w:1,h:1});
-  };
-  walk('R'); walk('L');
-  let minY=1e9,maxY=-1e9; for(const it of items){minY=Math.min(minY,it.y);maxY=Math.max(maxY,it.y+it.h);}
-  return {items,minY,h:maxY-minY};
-}
-// fit the current line the same way a normal game does
-function fitLayout(W,H,vertical){
-  const along=vertical?H:W, across=vertical?W:H; let u,lay,Wn;
-  for(u of [38,34,30,28,26,24,22,20,18,16,14]){ Wn=Math.max(4,Math.floor(along/u)); lay=snakeLayout(Wn); if(lay.h*u<=across) break; }
-  return {u,lay,Wn};
-}
 /* Marathon board: one table that keeps growing (js/maralayout.js has the rules of the layout).
    The layout lives outside G. It is fed each new tile as it appears in G.line, and it is drawn into a
    board that stays in the page, so the view can glide to follow the round instead of jumping. */
 let MLAY=null; const MU=24;
 function maraNew(M){ const L=new MaraLayout(); L.id=M.id; L.rd=null; return L; }
-function maraBoardSize(){ const b=$('board'),cs=getComputedStyle(b);
+// the room on the table for tiles (the board minus the space kept for the seats and the status area)
+function boardSize(){ const b=$('board'),cs=getComputedStyle(b);
   return [Math.max(140,b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2),Math.max(100,b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2)]; }
 function maraSync(){
   const M=G&&G.mara; if(!M) return null;
@@ -70,7 +33,7 @@ function maraSync(){
     let J=null;
     if(L.rd&&M.step>0){ if(L.rd.step===M.step){ L.resetRound(); J=L.rd.J; } else J=M.nextJ; }   // a tied round is replayed from the same tile
     if(J==null||!L.tiles[J]){ if(L.tiles.length) L=MLAY=maraNew(M); const t0=G.line[G.anchor]; J=L.open(t0[0],t0[1]); }
-    const [W,H]=maraBoardSize(), u=Math.max(14,Math.min(26,Math.sqrt(W*H/360)));   // one round has to fit one screen at a readable size
+    const [W,H]=boardSize(), u=Math.max(14,Math.min(26,Math.sqrt(W*H/360)));   // one round has to fit one screen at a readable size
     L.Wf=2*Math.max(6,Math.floor(W/u-1)); L.Hf=2*Math.max(6,Math.floor(H/u-1));
     L.rd={key,step:M.step,J,arms:L.startRound(J),styles:[maraStyle(),maraStyle()],n:[0,0],last:J}; L._ends=null;
   }
@@ -87,13 +50,15 @@ function maraDirs(L){
   return A===B?['one','other']:Math.abs(ax-bx)>=Math.abs(ay-by)?(ax<bx?['left','right']:['right','left']):(ay<by?['top','bottom']:['bottom','top']);
 }
 const MARROW={left:'◀',right:'▶',top:'▲',bottom:'▼',one:'',other:''};
-// arrow shown on a "Play on N" button for the left / right end of the line
+// arrow shown on a "Play on N" button: where that end of the line is, seen from the other end
 function endArrow(side){
   if(G.mara&&MLAY&&MLAY.rd) return MARROW[maraDirs(MLAY)[side==='L'?0:1]];
-  return side==='L'?(boardVertical?'▲':'◀'):(boardVertical?'▼':'▶');
+  const e=BS&&BS.ends; if(!e||!e.L||!e.R) return side==='L'?(boardVertical?'▲':'◀'):(boardVertical?'▼':'▶');
+  const dx=e.R.x-e.L.x,dy=e.R.y-e.L.y,l=Math.abs(dx)>=Math.abs(dy)?(dx>=0?'left':'right'):(dy>=0?'top':'bottom');
+  return MARROW[side==='L'?l:{left:'right',right:'left',top:'bottom',bottom:'top'}[l]];
 }
 // the end nearest to a point on screen (for a tile thrown onto the board that fits both ends)
-function maraSideAt(x,y){
+function sideAt(x,y){
   let best='R',bd=1e9; for(const k of ['L','R']){ const e=document.querySelector(`#board .end[data-side="${k}"]`); if(!e) continue; const r=e.getBoundingClientRect(),d=Math.hypot(r.left+r.width/2-x,r.top+r.height/2-y); if(d<bd){bd=d;best=k;} }
   return best;
 }
@@ -124,7 +89,7 @@ function maraMapHTML(maxW,maxH){
   return s+'</svg>';
 }
 function renderMaraBoard(){
-  const b=$('board'),L=maraSync(),rd=L.rd,U=MU,[W,H]=maraBoardSize();
+  const b=$('board'),L=maraSync(),rd=L.rd,U=MU,[W,H]=boardSize();
   let g=b.querySelector('.bgrid.mara');
   if(!g||g._lay!==L||g._n>L.tiles.length){ b.innerHTML='<div class="bgrid mara"><div class="mwrap"><div class="mtiles"></div><div class="mextra"></div></div></div>'; g=b.firstChild; g._lay=L; g._n=0; g._fresh=true; }
   g.style.width=W+'px'; g.style.height=H+'px';
@@ -152,34 +117,47 @@ function renderMaraBoard(){
   const k=L.tiles[rd.last],gr=g.getBoundingClientRect();
   tl.children[rd.last]._rect={left:gr.left+tx+k.x0/2*u,top:gr.top+ty+k.y0/2*u,width:(k.x1-k.x0)/2*u,height:(k.y1-k.y0)/2*u};
 }
-/* Keep the board clear of the seats and the status text on every screen size: the padding follows
-   what the seats and HUD actually measure, not a fixed guess. */
+/* Keep the board clear of the seats and the status area on every screen size. The space kept for them
+   is at least what they take at their largest (active seat, Play buttons showing), so it does not
+   change while a round is played and the table stays the same size. */
 function fitBoardPad(){
   const b=$('board'), w=id=>{const e=$(id);return e&&e.innerHTML?e.offsetWidth:0}, h=id=>{const e=$(id);return e&&e.innerHTML?e.offsetHeight:0};
-  const side=Math.max(34,w('s1')+8,w('s3')+8), top=Math.max(30,h('s2')+8), hud=$('hud'), bot=Math.max(48,(hud?hud.offsetHeight:0)+6);
+  const side=Math.max(44,w('s1')+8,w('s3')+8), top=Math.max(34,h('s2')+8), hud=$('hud'), bot=Math.max(50,(hud?hud.offsetHeight:0)+6);
   b.style.padding=`${top}px ${side}px ${bot}px`;
 }
+/* Ordinary rounds. The frame of the round (tile size, where the line turns: js/snake.js) is settled when
+   the first tile goes down and kept until the round ends, so tiles stay where they were put. The tiles are
+   drawn into a layer that stays in the page: in the rare round that outgrows the table, the whole chain
+   glides over as one piece. */
+let BS=null;   // this round on the table: its frame, where it is looked at from, where its ends are
 function renderBoard(){
   const b=$('board'); fitBoardPad();
-  if(G&&G.mara&&G.line.length){ renderMaraBoard(); return; }
-  if(!G||!G.line.length){ b.innerHTML=`<div class="empty">${G&&G.phase==='play'?(G.turn===me?t(G.useSixSix?'open_you66':'open_you'):t(G.useSixSix?'open_66':'open_any',{n:nmH(G.turn)})):''}</div>`; return; }
-  const cs=getComputedStyle(b);
-  const W=Math.max(140,b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2),H=Math.max(100,b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2);
-  // Portrait (phones): the chain runs vertically: opening tile in the middle, one end growing down,
-  // the other up, corners at the top and bottom edges. Landscape: the same layout turned on its side.
-  boardVertical=H>=W;
-  const along=boardVertical?H:W, across=boardVertical?W:H;
-  let u,lay,Wn;
-  for(u of [38,34,30,28,26,24,22,20,18,16,14]){ Wn=Math.max(4,Math.floor(along/u)); lay=snakeLayout(Wn); if(lay.h*u<=across) break; }
-  let s=boardVertical?`<div class="bgrid" style="width:${lay.h*u}px;height:${Wn*u}px">`:`<div class="bgrid" style="width:${Wn*u}px;height:${lay.h*u}px">`;
+  if(G&&G.mara&&G.line.length){ BS=null; renderMaraBoard(); return; }
+  if(!G||!G.line.length){ BS=null; b.innerHTML=`<div class="empty">${G&&G.phase==='play'?(G.turn===me?t(G.useSixSix?'open_you66':'open_you'):t(G.useSixSix?'open_66':'open_any',{n:nmH(G.turn)})):''}</div>`; return; }
+  const n=G.line.length,a0=G.line[Math.min(Math.max(Number.isInteger(G.anchor)?G.anchor:Math.floor(n/2),0),n-1)];   // the opening tile
+  const key=[G.round,G.deal,innerWidth,innerHeight].join(':'); let [W,H]=boardSize(), g=b.querySelector('.bgrid.st');
+  // same round, same screen: keep the frame (a pixel or two of difference in the measured room must not re-lay the table)
+  if(BS&&g&&g._bs===BS&&BS.key===key&&n>=BS.n&&Math.abs(W-BS.W)<24&&Math.abs(H-BS.H)<24){ W=BS.W; H=BS.H; }
+  else { b.innerHTML='<div class="bgrid st"><div class="bwrap"></div></div>'; g=b.firstChild; BS=g._bs={key,W,H,view:null,fresh:true}; g.style.width=W+'px'; g.style.height=H+'px'; }
+  BS.n=n;
+  const F=snakeFrame(W,H,a0[0]===a0[1]),u=F.u,V=boardVertical=F.vertical,lay=snakeLayout(G.line,G.anchor,F),v=BS.view=snakeView(F,lay,BS.view),wrap=g.firstChild;
+  let s='',last=null; BS.ends={};
   for(const it of lay.items){
-    const st=boardVertical
-      ?`left:${(it.y-lay.minY)*u}px;top:${it.x*u}px;width:${it.h*u}px;height:${it.w*u}px`
-      :`left:${it.x*u}px;top:${(it.y-lay.minY)*u}px;width:${it.w*u}px;height:${it.h*u}px`;
-    if(it.chip!==undefined) s+=`<span class="end" style="${st}" title="Open end">${it.chip}</span>`;
-    else s+=`<span class="bt${it.k===G.lastIdx?' last':''}" style="${st}">${tileSVG(it.a,it.b,boardVertical?!it.v:it.v,u)}</span>`;
+    const [x,y,w,h]=V?[it.y,it.x,it.h,it.w]:[it.x,it.y,it.w,it.h], st=`left:${x*u}px;top:${y*u}px;width:${w*u}px;height:${h*u}px`;
+    if(it.chip){ BS.ends[it.chip]={x,y}; s+=`<span class="end" data-side="${it.chip}" style="${st}" title="Open end">${it.chip==='R'?G.R:G.L}</span>`; }
+    else { if(it.k===G.lastIdx) last=[x,y,w,h]; s+=`<span class="bt${it.k===G.lastIdx?' last':''}" style="${st}">${tileSVG(it.a,it.b,V?!it.v:it.v,u)}</span>`; }
   }
-  b.innerHTML=s+'</div>';
+  wrap.innerHTML=s;
+  // the view: columns centred along the table, lane coordinate v.c in the middle across it
+  const k=u*v.s,al=((V?H:W)-F.Wn*k)/2,ac=(V?W:H)/2-v.c*k,fix=q=>v.s===1?Math.round(q):q,tx=fix(V?ac:al),ty=fix(V?al:ac);
+  // The layer is placed with left/top rather than a transform, so the tiles are drawn exactly as they always were
+  // (iPhone Safari draws their shadows badly inside scaled layers). Only a zoomed-out table (rare) is scaled, and
+  // then the tiles switch to plain shadows, as on the marathon board.
+  if(BS.fresh) wrap.style.transition='none';
+  wrap.style.left=tx+'px'; wrap.style.top=ty+'px'; wrap.style.transform=v.s===1?'':`scale(${v.s})`; g.classList.toggle('zoomed',v.s<1);
+  if(BS.fresh){ void wrap.offsetWidth; wrap.style.transition=''; BS.fresh=false; }
+  // where the newest tile is once the view has settled (the flying tile aims there)
+  const le=wrap.querySelector('.last'); if(le&&last){ const gr=g.getBoundingClientRect(); le._rect={left:gr.left+tx+last[0]*k,top:gr.top+ty+last[1]*k,width:last[2]*k,height:last[3]*k}; }
 }
 /* Tile flight: when someone plays, their tile flies from their seat (or from the tapped tile in my
    hand) onto its spot on the board, so everyone can see who just moved. */
@@ -272,7 +250,7 @@ function startDrag(e,bt,i){
     const dy=ev.clientY-d.y0, br=$('board').getBoundingClientRect(), overBoard=ev.clientY<br.bottom&&ev.clientY>br.top-40;
     const s0=d.samples[0], s1=d.samples[d.samples.length-1], speed=Math.hypot(s1[1]-s0[1],s1[2]-s0[2])/Math.max(1,s1[0]-s0[0]);
     if(ev.type==='pointercancel'||pending||G.phase!=='play'||G.turn!==me||(dy>-60&&!overBoard)){ bt.classList.remove('drag'); bt.style.transform=d.base; return; } // not a throw: snap back
-    const side=d.moves.length===1?d.moves[0].side:G.mara?maraSideAt(ev.clientX,ev.clientY):(boardVertical?(ev.clientY<br.top+br.height/2?'L':'R'):(ev.clientX<br.left+br.width/2?'L':'R'));
+    const side=d.moves.length===1?d.moves[0].side:sideAt(ev.clientX,ev.clientY);
     const t=G.hands[me][d.i]; if(!t) return;
     handSrc=bt.getBoundingClientRect(); pendingTile=tkey(t); bt.style.opacity='0'; selKey=null;
     myAct({k:'play',t,side,slam:speed>1.4});
@@ -290,6 +268,7 @@ function render(){
     const bot=NET&&G.ctrl[p]==='b'?' 🤖':'';
     el.innerHTML=`<span class="nm">${nmH(p)}${bot}</span>${stackHTML(d,n)}<span class="cnt">${n}</span>${G.flags[p]?`<span class="tag">${t('f_'+G.flags[p])}</span>`:''}`;
   }
+  $('hud').classList.toggle('net',!!NET);   // online games keep a line for the turn clock
   renderBoard();
   if(G.round===animPrev.round&&G.line.length===animPrev.len+1&&animPrev.turn!==null) animatePlay(animPrev.turn,!!G.slam);
   animPrev={len:G.line.length,round:G.round,turn:G.turn};
@@ -329,7 +308,11 @@ function render(){
   }
   if(spectator) msg=t('spectator')+msg;
   st.textContent=msg;
+  // Play / Give buttons take the place of the two lines of text; a status that needs two lines takes the place of the log line
+  const hud=$('hud'); hud.classList.toggle('acting',ac.children.length>0); hud.classList.remove('long');
+  for(const bt of ac.children) bt.classList.toggle('sm',bt.textContent.length>26);
   $('log').textContent=G.log.length?logText(G.log[G.log.length-1]):'';
+  hud.classList.toggle('long',st.offsetHeight>30);
   // my hand (fanned arch)
   const hd=$('hand'); hd.innerHTML='';
   const playable=new Set(myMoves.map(m=>m.i));

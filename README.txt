@@ -31,6 +31,7 @@ Project structure
   js/core.js              shared helpers, tile values, tile drawing
   js/engine.js            game rules: deal, play, give rule, scoring, marathon, bots, turn driver
   js/maralayout.js        marathon board: lays every round on one growing table (gap, one screen per round, two ways out)
+  js/snake.js             ordinary rounds: where each tile goes on the table (one frame per round, so tiles never move once placed)
   js/effects.js           comic pop-ups (NO MOVE!, ROUND OVER!)
   js/render.js            drawing the table, hands, board (incl. the marathon view and map) and round-end screen
   js/online.js            online tables: host/guest logic, seats, reconnects
