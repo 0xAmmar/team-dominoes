@@ -9,6 +9,7 @@ const sortHand=h=>h.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);
 function addLog(k,a){G.log.push({k,a:a||{}}); if(G.log.length>30)G.log.shift();}
 function startRound(){
   if(!G.replay) G.round++;
+  G.deal=(G.deal||0)+1;   // counts every deal, replays included (the marathon board uses it to spot a replayed round)
   const set=[];for(let a=0;a<=6;a++)for(let b=a;b<=6;b++)set.push([a,b]);
   const M=G.mara&&G.mara.open?G.mara:null;
   if(M){
@@ -104,12 +105,12 @@ function advance(pick){
 }
 /* ---- marathon ---- */
 // A run of rounds against the computer. Every round your team wins, you pick one end of the line;
-// the next round grows from that tile at 90 degrees with new tiles. Lose a round and the run ends.
+// the next round grows out of that tile on the same table, with new tiles. Lose a round and the run ends.
 // Points still count against the losers; each time the other team passes the limit you win a game
 // and the limit rises by 151.
 function newMarathon(){
   let best=0; try{ best=parseInt(localStorage.getItem('domBestRun'),10)||0; }catch(e){}
-  return {step:0,rounds:[],cell:[0,0],cur:null,open:null,wins:0,games:0,limit:TARGET,best};
+  return {id:Date.now()+Math.random(),step:0,open:null,nextJ:null,wins:0,games:0,limit:TARGET,best};
 }
 function maraRoundEnd(w){
   const M=G.mara, r=G.result;

@@ -52,57 +52,105 @@ function fitLayout(W,H,vertical){
   for(u of [38,34,30,28,26,24,22,20,18,16,14]){ Wn=Math.max(4,Math.floor(along/u)); lay=snakeLayout(Wn); if(lay.h*u<=across) break; }
   return {u,lay,Wn};
 }
-/* Marathon board: earlier rounds stay on the table (faded); the current round is laid out like a
-   normal game, turned 90 degrees from the last one, starting on the tile you picked. */
-/* Marathon: every round gets its own patch of table, laid out exactly like a normal game, so a
-   round never runs off screen. The picked end of a won round starts the next patch, placed next to
-   it in that end's direction (or the nearest free spot). The whole path is drawn as a map on the
-   round-end screens. */
-function maraEndDir(rd,k){
-  const t=rd.items.find(i=>i.k===k); if(!t) return [0,1];
-  const dx=(t.x+t.w/2)/rd.W-.5, dy=(t.y+t.h/2)/rd.H-.5;
-  return Math.abs(dx)>Math.abs(dy)?[Math.sign(dx)||1,0]:[0,Math.sign(dy)||1];
+/* Marathon board: one table that keeps growing (js/maralayout.js has the rules of the layout).
+   The layout lives outside G. It is fed each new tile as it appears in G.line, and it is drawn into a
+   board that stays in the page, so the view can glide to follow the round instead of jumping. */
+let MLAY=null; const MU=24;
+function maraNew(M){ const L=new MaraLayout(); L.id=M.id; L.rd=null; return L; }
+function maraBoardSize(){ const b=$('board'),cs=getComputedStyle(b);
+  return [Math.max(140,b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2),Math.max(100,b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2)]; }
+function maraSync(){
+  const M=G&&G.mara; if(!M) return null;
+  if(!M.id) M.id=Date.now()+Math.random();
+  if(!MLAY||MLAY.id!==M.id) MLAY=maraNew(M);
+  let L=MLAY;
+  if(!G.line.length){ if(L.tiles.length&&M.step===0) L=MLAY=maraNew(M); return L; }   // round 1 not opened yet, or being replayed
+  const key=M.step+':'+G.deal;
+  if(!L.rd||L.rd.key!==key){
+    let J=null;
+    if(L.rd&&M.step>0){ if(L.rd.step===M.step){ L.resetRound(); J=L.rd.J; } else J=M.nextJ; }   // a tied round is replayed from the same tile
+    if(J==null||!L.tiles[J]){ if(L.tiles.length) L=MLAY=maraNew(M); const t0=G.line[G.anchor]; J=L.open(t0[0],t0[1]); }
+    const [W,H]=maraBoardSize(), u=Math.max(14,Math.min(26,Math.sqrt(W*H/360)));   // one round has to fit one screen at a readable size
+    L.Wf=2*Math.max(6,Math.floor(W/u-1)); L.Hf=2*Math.max(6,Math.floor(H/u-1));
+    L.rd={key,step:M.step,J,arms:L.startRound(J),styles:[maraStyle(),maraStyle()],n:[0,0],last:J}; L._ends=null;
+  }
+  const rd=L.rd,a=G.anchor,sz=G.hands.map(h=>h.length),tot=sz.reduce((x,y)=>x+y,0),mn=Math.min(...sz);
+  const put=(i,pm,po)=>{ let r; try{ r=L.place(rd.arms[i],rd.arms[1-i],pm,po,mn===0?0:Math.max(0,tot-3),mn<=2,rd.styles[i]); }catch(e){ r=L.force(rd.arms[i],pm,po); }
+    rd.styles[i].note(r.mv); rd.n[i]++; rd.last=rd.arms[i].tile; L._ends=null; };
+  while(rd.n[0]<a){ const t=G.line[a-rd.n[0]-1]; put(0,t[1],t[0]); }
+  while(rd.n[1]<G.line.length-1-a){ const t=G.line[a+rd.n[1]+1]; put(1,t[0],t[1]); }
+  return L;
+}
+// which way each end lies from the other one (for the buttons)
+function maraDirs(L){
+  const A=L.tiles[L.rd.arms[0].tile],B=L.tiles[L.rd.arms[1].tile],ax=A.x0+A.x1,ay=A.y0+A.y1,bx=B.x0+B.x1,by=B.y0+B.y1;
+  return A===B?['one','other']:Math.abs(ax-bx)>=Math.abs(ay-by)?(ax<bx?['left','right']:['right','left']):(ay<by?['top','bottom']:['bottom','top']);
+}
+const MARROW={left:'◀',right:'▶',top:'▲',bottom:'▼',one:'',other:''};
+// arrow shown on a "Play on N" button for the left / right end of the line
+function endArrow(side){
+  if(G.mara&&MLAY&&MLAY.rd) return MARROW[maraDirs(MLAY)[side==='L'?0:1]];
+  return side==='L'?(boardVertical?'▲':'◀'):(boardVertical?'▼':'▶');
+}
+// the end nearest to a point on screen (for a tile thrown onto the board that fits both ends)
+function maraSideAt(x,y){
+  let best='R',bd=1e9; for(const k of ['L','R']){ const e=document.querySelector(`#board .end[data-side="${k}"]`); if(!e) continue; const r=e.getBoundingClientRect(),d=Math.hypot(r.left+r.width/2-x,r.top+r.height/2-y); if(d<bd){bd=d;best=k;} }
+  return best;
+}
+// The two ends of the finished round: where they are, and whether the next round has room to start there.
+function maraEnds(){
+  const L=maraSync(); if(!L||!L.rd) return null; if(L._ends) return L._ends;
+  const d=maraDirs(L),ids=L.rd.arms.map(a=>a.tile); let good=ids.map(id=>L.endGood(id)); if(ids[0]===ids[1]) good[1]=good[0];
+  const mk=i=>({id:ids[i],tile:L.tiles[ids[i]],good:good[i],dir:d[i],label:t('end_'+d[i])});
+  return L._ends={L:mk(0),R:mk(1),any:good[0]||good[1]};
 }
 function maraContinue(pick){
-  const M=G.mara, cur=M.cur; if(!cur) return;
-  const endK=pick==='L'?0:G.line.length-1;
-  const rd={items:cur.items,W:cur.W,H:cur.H,cell:M.cell,start:G.anchor,pick:endK};
-  M.rounds.push(rd);
-  const used=new Set(M.rounds.map(r=>r.cell.join(','))), d=maraEndDir(rd,endK);
-  const tries=[d,[d[1],d[0]],[-d[1],-d[0]],[-d[0],-d[1]]];
-  let next=null;
-  for(let ring=1;!next&&ring<50;ring++) for(const t of tries){ const c=[M.cell[0]+t[0]*ring,M.cell[1]+t[1]*ring]; if(!used.has(c.join(','))){ next=c; break; } }
-  M.cell=next; const t=G.line[endK]; M.open=[t[0],t[1]]; M.step++; M.cur=null;
+  const M=G.mara,L=maraSync(),e=maraEnds();
+  if(!L||!e){ const t0=pick==='R'?G.line[G.line.length-1]:G.line[0]; M.open=[t0[0],t0[1]]; M.nextJ=null; M.step++; return; }
+  const x=pick==='R'?e.R:e.L; let J=x.id;
+  if(!x.good) J=L.hop(J);   // no room at this end: the round starts on a fresh patch next to it
+  const T=L.tiles[J]; M.nextJ=J; M.open=[T.n0,T.n1]; M.step++; L._ends=null;
 }
-// which way each end of the current line points, for the pick buttons
-function maraEnds(){
-  const M=G.mara, cur=M.cur; if(!cur) return {L:t('end_one'),R:t('end_other')};
-  const rd={items:cur.items,W:cur.W,H:cur.H}, nm=d=>t(d[1]<0?'end_top':d[1]>0?'end_bottom':d[0]<0?'end_left':'end_right');
-  let L=nm(maraEndDir(rd,0)), R=nm(maraEndDir(rd,G.line.length-1));
-  if(L===R){ L=t('end_one'); R=t('end_other'); }
-  return {L,R};
-}
-// the whole run as a small map: one box per round, a dotted link from each picked end to the next start
+// The table as a small map: the whole of it on the run-over screen, the finished round and its
+// surroundings (with the two ends in gold) when picking where to go next.
 function maraMapHTML(maxW,maxH){
-  const M=G.mara; if(!M) return '';
-  const all=M.rounds.slice(); if(M.cur) all.push({items:M.cur.items,W:M.cur.W,H:M.cur.H,cell:M.cell,start:G.anchor,pick:null,now:true});
-  if(all.length<2&&!M.rounds.length) return '';
-  const BW=Math.max(...all.map(r=>r.W))+2, BH=Math.max(...all.map(r=>r.H))+2;
-  const cx=all.map(r=>r.cell[0]), cy=all.map(r=>r.cell[1]), c0=Math.min(...cx), r0=Math.min(...cy);
-  const cols=Math.max(...cx)-c0+1, rows=Math.max(...cy)-r0+1;
-  const sc=Math.min(maxW/(cols*BW),maxH/(rows*BH),9);
-  const W=cols*BW*sc, H=rows*BH*sc;
-  const org=r=>[(r.cell[0]-c0)*BW+(BW-r.W)/2,(r.cell[1]-r0)*BH+(BH-r.H)/2];
-  let s=`<svg class="mmap" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${W} ${H}">`;
-  all.forEach((r,i)=>{ const [ox,oy]=org(r);
-    s+=`<rect x="${(ox-.6)*sc}" y="${(oy-.6)*sc}" width="${(r.W+1.2)*sc}" height="${(r.H+1.2)*sc}" rx="${sc}" fill="${r.now?'rgba(242,193,78,.10)':'rgba(0,0,0,.18)'}" stroke="${r.now?'#f2c14e':'rgba(255,255,255,.18)'}" stroke-width="1"/>`;
-    for(const t of r.items){ const hi=(t.k===r.pick)||(i>0&&t.k===r.start);
-      s+=`<rect x="${(ox+t.x)*sc+.5}" y="${(oy+t.y)*sc+.5}" width="${Math.max(1,t.w*sc-1)}" height="${Math.max(1,t.h*sc-1)}" rx="${sc*.25}" fill="${hi?'#f2c14e':'#efe7d2'}" opacity="${r.now?1:.8}"/>`; }
-  });
-  for(let i=0;i<all.length-1;i++){ const a=all[i],b=all[i+1], ta=a.items.find(t=>t.k===a.pick), tb=b.items.find(t=>t.k===b.start); if(!ta||!tb) continue;
-    const [ax,ay]=org(a),[bx,by]=org(b);
-    s+=`<line x1="${(ax+ta.x+ta.w/2)*sc}" y1="${(ay+ta.y+ta.h/2)*sc}" x2="${(bx+tb.x+tb.w/2)*sc}" y2="${(by+tb.y+tb.h/2)*sc}" stroke="#f2c14e" stroke-width="1.5" stroke-dasharray="3 3"/>`; }
+  const L=maraSync(); if(!L||L.tiles.length<2||!L.all) return '';
+  const e=G.result&&G.result.maraWin?maraEnds():null,ends=e?[e.L.id,e.R.id]:[],B=e&&L.bbox?L.bbox:L.all,m=e?8:2;
+  const x0=B.x0-m,y0=B.y0-m,w=B.x1-B.x0+2*m,h=B.y1-B.y0+2*m,sc=Math.min(maxW/w,maxH/h,5),X=v=>((v-x0)*sc).toFixed(1),Y=v=>((v-y0)*sc).toFixed(1);
+  let s=`<svg class="mmap" width="${Math.round(w*sc)}" height="${Math.round(h*sc)}" viewBox="0 0 ${(w*sc).toFixed(1)} ${(h*sc).toFixed(1)}">`;
+  for(const l of L.links){ const a=L.tiles[l.from],b=L.tiles[l.to]; s+=`<line x1="${X((a.x0+a.x1)/2)}" y1="${Y((a.y0+a.y1)/2)}" x2="${X((b.x0+b.x1)/2)}" y2="${Y((b.y0+b.y1)/2)}" stroke="#f2c14e" stroke-width="1.2" stroke-dasharray="3 3"/>`; }
+  for(const k of L.tiles){ if(k.x1<x0||k.y1<y0||k.x0>x0+w||k.y0>y0+h) continue; const end=ends.includes(k.id);
+    s+=`<rect x="${X(k.x0)}" y="${Y(k.y0)}" width="${Math.max(1,(k.x1-k.x0)*sc-.6).toFixed(1)}" height="${Math.max(1,(k.y1-k.y0)*sc-.6).toFixed(1)}" rx="${(sc*.5).toFixed(1)}" fill="${end?'#f2c14e':'#efe7d2'}" opacity="${end||k.round===L.round?1:.5}"/>`; }
   return s+'</svg>';
+}
+function renderMaraBoard(){
+  const b=$('board'),L=maraSync(),rd=L.rd,U=MU,[W,H]=maraBoardSize();
+  let g=b.querySelector('.bgrid.mara');
+  if(!g||g._lay!==L||g._n>L.tiles.length){ b.innerHTML='<div class="bgrid mara"><div class="mwrap"><div class="mtiles"></div><div class="mextra"></div></div></div>'; g=b.firstChild; g._lay=L; g._n=0; g._fresh=true; }
+  g.style.width=W+'px'; g.style.height=H+'px';
+  const wrap=g.firstChild,tl=wrap.firstChild,ex=wrap.lastChild,over=G.phase==='roundEnd';
+  for(let i=g._n;i<L.tiles.length;i++){ const k=L.tiles[i],e=document.createElement('span');
+    e.style.cssText=`left:${k.x0/2*U}px;top:${k.y0/2*U}px;width:${(k.x1-k.x0)/2*U}px;height:${(k.y1-k.y0)/2*U}px`; e.innerHTML=tileSVG(k.a,k.b,k.vert,U); tl.appendChild(e); }
+  g._n=L.tiles.length;
+  const played=rd.n[0]+rd.n[1]>0;
+  const bb=L.bbox,fx=L.Wf,fy=L.Hf;   // tiles far from the round in play are not drawn until the view pulls back
+  for(let i=0;i<g._n;i++){ const k=L.tiles[i],far=!over&&(k.x1<bb.x0-fx||k.x0>bb.x1+fx||k.y1<bb.y0-fy||k.y0>bb.y1+fy);
+    const c='bt'+(far?' far':'')+(!over&&k.round<L.round&&i!==rd.J?' old':'')+(i===rd.J&&G.mara.step?' joined':'')+(played&&i===rd.last?' last':''); if(tl.children[i].className!==c) tl.children[i].className=c; }
+  // open-end markers, the dotted links of any hops, and the area the view has to show
+  let x='',box=over?{...L.all}:{...L.bbox};
+  if(!over) rd.arms.forEach((arm,i)=>{ const c=L.cands(L.ports(arm))[0]; if(!c) return;
+    x+=`<span class="end" data-side="${i?'R':'L'}" title="Open end" style="left:${c.c1x/2*U}px;top:${c.c1y/2*U}px;width:${U}px;height:${U}px">${arm.num}</span>`;
+    box.x0=Math.min(box.x0,c.c1x); box.y0=Math.min(box.y0,c.c1y); box.x1=Math.max(box.x1,c.c1x+2); box.y1=Math.max(box.y1,c.c1y+2); });
+  for(const l of L.links){ const p=L.tiles[l.from],q=L.tiles[l.to],x0=(p.x0+p.x1)/4*U,y0=(p.y0+p.y1)/4*U,dx=(q.x0+q.x1)/4*U-x0,dy=(q.y0+q.y1)/4*U-y0;
+    x+=`<span class="mlink" style="left:${x0}px;top:${y0}px;width:${Math.hypot(dx,dy)}px;transform:rotate(${Math.atan2(dy,dx)}rad)"></span>`; }
+  ex.innerHTML=x;
+  const u=Math.min(30,W/((box.x1-box.x0)/2+1.2),H/((box.y1-box.y0)/2+1.2)),tx=W/2-(box.x0+box.x1)/4*u,ty=H/2-(box.y0+box.y1)/4*u;
+  if(g._fresh) wrap.style.transition='none';
+  wrap.style.transform=`translate(${tx}px,${ty}px) scale(${u/U})`;
+  if(g._fresh){ void wrap.offsetWidth; wrap.style.transition=''; g._fresh=false; }
+  // where the newest tile will be once the view has settled (the flying tile aims there)
+  const k=L.tiles[rd.last],gr=g.getBoundingClientRect();
+  tl.children[rd.last]._rect={left:gr.left+tx+k.x0/2*u,top:gr.top+ty+k.y0/2*u,width:(k.x1-k.x0)/2*u,height:(k.y1-k.y0)/2*u};
 }
 /* Keep the board clear of the seats and the status text on every screen size: the padding follows
    what the seats and HUD actually measure, not a fixed guess. */
@@ -113,6 +161,7 @@ function fitBoardPad(){
 }
 function renderBoard(){
   const b=$('board'); fitBoardPad();
+  if(G&&G.mara&&G.line.length){ renderMaraBoard(); return; }
   if(!G||!G.line.length){ b.innerHTML=`<div class="empty">${G&&G.phase==='play'?(G.turn===me?t(G.useSixSix?'open_you66':'open_you'):t(G.useSixSix?'open_66':'open_any',{n:nmH(G.turn)})):''}</div>`; return; }
   const cs=getComputedStyle(b);
   const W=Math.max(140,b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2),H=Math.max(100,b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2);
@@ -128,11 +177,9 @@ function renderBoard(){
       ?`left:${(it.y-lay.minY)*u}px;top:${it.x*u}px;width:${it.h*u}px;height:${it.w*u}px`
       :`left:${it.x*u}px;top:${(it.y-lay.minY)*u}px;width:${it.w*u}px;height:${it.h*u}px`;
     if(it.chip!==undefined) s+=`<span class="end" style="${st}" title="Open end">${it.chip}</span>`;
-    else s+=`<span class="bt${it.k===G.lastIdx?' last':''}${G.mara&&G.mara.step&&it.k===G.anchor?' joined':''}" style="${st}">${tileSVG(it.a,it.b,boardVertical?!it.v:it.v,u)}</span>`;
+    else s+=`<span class="bt${it.k===G.lastIdx?' last':''}" style="${st}">${tileSVG(it.a,it.b,boardVertical?!it.v:it.v,u)}</span>`;
   }
   b.innerHTML=s+'</div>';
-  if(G.mara){ const items=lay.items.filter(it=>it.chip===undefined).map(it=>boardVertical?{x:it.y-lay.minY,y:it.x,w:it.h,h:it.w,k:it.k}:{x:it.x,y:it.y-lay.minY,w:it.w,h:it.h,k:it.k});
-    G.mara.cur={items,W:boardVertical?lay.h:Wn,H:boardVertical?Wn:lay.h}; }
 }
 /* Tile flight: when someone plays, their tile flies from their seat (or from the tapped tile in my
    hand) onto its spot on the board, so everyone can see who just moved. */
@@ -163,7 +210,7 @@ let animPrev={len:0,round:0,turn:null},handSrc=null;
 function animatePlay(p,slam){
   const dest=document.querySelector('#board .last'); if(!dest) return;
   const d=((p-me)%4+4)%4, src=d===0?(handSrc||$('hand')):$('s'+d); if(!src) return;
-  const r0=src.getBoundingClientRect?src.getBoundingClientRect():src, r1=dest.getBoundingClientRect();
+  const r0=src.getBoundingClientRect?src.getBoundingClientRect():src, r1=dest._rect||dest.getBoundingClientRect();
   handSrc=null; if(!r1.width||!r0.width) return;
   const fly=document.createElement('div'); fly.className='fly'; fly.innerHTML=dest.innerHTML;
   Object.assign(fly.style,{left:r1.left+'px',top:r1.top+'px',width:r1.width+'px',height:r1.height+'px'});
@@ -225,7 +272,7 @@ function startDrag(e,bt,i){
     const dy=ev.clientY-d.y0, br=$('board').getBoundingClientRect(), overBoard=ev.clientY<br.bottom&&ev.clientY>br.top-40;
     const s0=d.samples[0], s1=d.samples[d.samples.length-1], speed=Math.hypot(s1[1]-s0[1],s1[2]-s0[2])/Math.max(1,s1[0]-s0[0]);
     if(ev.type==='pointercancel'||pending||G.phase!=='play'||G.turn!==me||(dy>-60&&!overBoard)){ bt.classList.remove('drag'); bt.style.transform=d.base; return; } // not a throw: snap back
-    const side=d.moves.length===1?d.moves[0].side:(boardVertical?(ev.clientY<br.top+br.height/2?'L':'R'):(ev.clientX<br.left+br.width/2?'L':'R'));
+    const side=d.moves.length===1?d.moves[0].side:G.mara?maraSideAt(ev.clientX,ev.clientY):(boardVertical?(ev.clientY<br.top+br.height/2?'L':'R'):(ev.clientX<br.left+br.width/2?'L':'R'));
     const t=G.hands[me][d.i]; if(!t) return;
     handSrc=bt.getBoundingClientRect(); pendingTile=tkey(t); bt.style.opacity='0'; selKey=null;
     myAct({k:'play',t,side,slam:speed>1.4});
@@ -267,7 +314,7 @@ function render(){
         msg=selIdx<0?t('st_tap'):t('st_again');
         if(selIdx>=0) myMoves.filter(m=>m.i===selIdx).forEach(m=>{
           const bt=document.createElement('button'); bt.className='btn';
-          bt.textContent=!G.line.length?t('play'):(m.side==='L'?`${boardVertical?'▲':'◀'} ${t('play_on',{n:G.L})}`:`${t('play_on',{n:G.R})} ${boardVertical?'▼':'▶'}`);
+          bt.textContent=!G.line.length?t('play'):(m.side==='L'?`${endArrow('L')} ${t('play_on',{n:G.L})}`:`${t('play_on',{n:G.R})} ${endArrow('R')}`).trim();
           bt.onclick=()=>myAct({k:'play',t:hand[selIdx],side:m.side}); ac.appendChild(bt);
         });
       } else msg=isTeam()?t('st_willgive',{n:nmH((me+3)%4)}):t('st_pass');
@@ -384,7 +431,7 @@ function renderOverlay(){
     if(r.over&&!M) h+=`<p class="re-lab">${t(won?'over_win':'over_lose',{n:G.scores[r.l]})}</p>`;
     if(M&&r.gameWon) h+=`<p class="re-lab gold">${t('game_won_note',{p:r.gameWon,g:M.games,l:M.limit})}</p>`;
     if(M&&r.runOver){
-      const tiles=M.rounds.reduce((n,r)=>n+r.items.length-(r.pick!=null?1:0),0)+G.line.length;
+      const tiles=MLAY?MLAY.tiles.length:G.line.length;
       const map=maraMapHTML(300,180); if(map) h+=`<p class="re-lab">${t('your_path')}</p><div class="mmapw">${map}</div>`;
       h+=`<div class="mstats"><div><b>${M.wins}</b><span>${t('st_rounds')}</span></div><div><b>${M.games}</b><span>${t('st_games')}</span></div><div><b>${tiles}</b><span>${t('st_tiles')}</span></div></div>
         <p class="re-lab">${r.newBest?t('new_best'):t('best',{n:M.best})}</p>`;
@@ -393,11 +440,11 @@ function renderOverlay(){
     btn=t(r.tie?'replay':M&&r.runOver?'new_mara':r.over?'new_game':'next_round');
     if(M&&r.maraWin){
       // pick the end the next round grows from
-      const e=maraEnds();
+      const e=maraEnds(), pb=(k,x)=>`<button class="btn" data-pick="${k}" ${e.any&&!x.good?'disabled':''}>${x.label}<small>${e.any&&!x.good?t('no_room'):t('open_on',{n:x.tile.n0+'/'+x.tile.n1})}</small></button>`;   // an end with no room around it can't be picked
+      const ord=(e.L.dir==='right'||e.L.dir==='bottom')?['R','L']:['L','R']; if(isAR()&&(e.L.dir==='left'||e.L.dir==='right')) ord.reverse();   // the left end's button sits on the left
       const map=maraMapHTML(300,170); if(map) h+=`<div class="mmapw">${map}</div>`;
       h+=`<p class="pickq">${t('start_from')}</p><div class="mpick">
-        <button class="btn" data-pick="L">${e.L}<small>${t('open_on',{n:G.L})}</small></button>
-        <button class="btn" data-pick="R">${e.R}<small>${t('open_on',{n:G.R})}</small></button></div><div class="center"><button class="hlink" id="ovMenu">${t('menu')}</button></div>`;
+        ${ord.map(k=>pb(k,e[k])).join('')}</div><div class="center"><button class="hlink" id="ovMenu">${t('menu')}</button></div>`;
       $('modalCard').innerHTML=h; m.classList.add('show');
       $('modalCard').querySelectorAll('[data-pick]').forEach(x=>x.onclick=()=>myAct({k:'next',pick:x.dataset.pick}));
       $('ovMenu').onclick=()=>openMenu('ingame');
