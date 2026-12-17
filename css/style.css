@@ -322,3 +322,6 @@ html[lang=ar] .seat .nm{letter-spacing:0}
 .sline b,.lk-top b,.mstats b,.num,.code{font-variant-numeric:tabular-nums}
 .seg.lang{align-self:center;width:200px}
 .hwrap.anchored>.seg.lang{margin-bottom:auto}
+
+.dust{z-index:200} .dustcloud,.dustring{position:fixed;z-index:200;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(236,228,200,.9) 0%,rgba(236,228,200,.55) 40%,rgba(226,214,180,0) 70%)}
+.dustring{background:radial-gradient(ellipse,rgba(232,222,192,.55) 0%,rgba(232,222,192,.2) 50%,rgba(232,222,192,0) 70%)}
