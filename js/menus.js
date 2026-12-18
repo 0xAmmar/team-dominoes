@@ -21,7 +21,7 @@ en:{
   score:['Score','When a player goes out, their team wins the round. The other team adds the dots left in both their hands to its own score.'],
   fine:'Fine print',
   f_open:['Opening your score','A team’s first points only count if they are 20 or more. Until then the score stays at 0 and shows “closed”.'],
-  f_lock:['Locked round','If all four players pass in a row, or both ends need a number whose seven tiles are all down, the round is locked. Each team adds up its tiles: the lower total wins and the other team adds its own total. A tie is replayed with no points. Whoever played the last tile starts the next round.'],
+  f_lock:['Locked round','If all four players pass in a row, or both ends need a number whose seven tiles are all down, the round is locked. Each team adds up its tiles: the lower total wins and the other team adds its own total. If the totals are equal, nobody scores and the round is replayed. Either way, whoever locked the round (played the last tile) plays first in the next one.'],
   f_resh:['Reshuffle','If anyone is dealt 5 or more tiles with the same number, all tiles are reshuffled and dealt again. The game does this for you. Four of a number is fine.'],
   f_manners:['Table manners','No hints or signals to your partner, and no taking back a tile once it’s played.'],
 },
@@ -41,7 +41,7 @@ ar:{
   score:['النقاط','لما واحد يخلّص حباته، فريقه يفوز بالجولة. والفريق الثاني ينضاف عليه مجموع النقاط اللي باقية في يدين لاعبينه.'],
   fine:'تفاصيل',
   f_open:['فتح العداد','أول نقاط على الفريق ما تنحسب إلا إذا كانت 20 أو أكثر. لين ذاك الوقت تبقى النقاط صفر ويطلع “مسكّر”.'],
-  f_lock:['الجولة المقفولة','إذا الأربعة دقّوا ورا بعض، أو الطرفين يبون رقم كل حباته السبع نازلة، الجولة تنقفل. كل فريق يجمع حباته: الأقل يفوز، والفريق الثاني ينضاف عليه مجموعه. والتعادل تنعاد فيه الجولة بدون نقاط. واللي نزّل آخر حبة يبدأ الجولة الجاية.'],
+  f_lock:['الجولة المقفولة','إذا الأربعة دقّوا ورا بعض، أو الطرفين يبون رقم كل حباته السبع نازلة، الجولة تنقفل. كل فريق يجمع حباته: الأقل يفوز، والفريق الثاني ينضاف عليه مجموعه. وإذا تعادلوا ما ينحسب على أحد شي وتنعاد الجولة. وفي الحالتين اللي قفل الجولة (نزّل آخر حبة) هو اللي يبدأ الجولة اللي بعدها.'],
   f_resh:['إعادة الخلط','إذا أحد جاه 5 حبات أو أكثر فيها نفس الرقم، الحبات تنخلط وتتوزع من جديد. اللعبة تسويها بروحها. أربع حبات من نفس الرقم عادي.'],
   f_manners:['آداب الطاولة','لا تأشر ولا تلمّح لخويك، وما في رجعة بعد ما تنزّل الحبة.'],
 }};

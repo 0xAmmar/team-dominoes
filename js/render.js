@@ -311,8 +311,12 @@ function render(){
   // Play / Give buttons take the place of the two lines of text; a status that needs two lines takes the place of the log line
   const hud=$('hud'); hud.classList.toggle('acting',ac.children.length>0); hud.classList.remove('long');
   for(const bt of ac.children) bt.classList.toggle('sm',bt.textContent.length>26);
-  $('log').textContent=G.log.length?logText(G.log[G.log.length-1]):'';
+  const lg=$('log'); lg.textContent=G.log.length?logText(G.log[G.log.length-1]):''; lg.style.fontSize='';
   hud.classList.toggle('long',st.offsetHeight>30);
+  // The log line must stay readable without making the status area taller: with no status text above it (between
+  // rounds) it may take two lines; otherwise it stays on one line, in the largest size that fits.
+  hud.classList.toggle('nost',!msg);
+  if(msg) for(const fs of [11.5,10.5]){ if(lg.scrollWidth<=lg.clientWidth+1) break; lg.style.fontSize=fs+'px'; }
   // my hand (fanned arch)
   const hd=$('hand'); hd.innerHTML='';
   const playable=new Set(myMoves.map(m=>m.i));
@@ -373,11 +377,11 @@ function handsHTML(T){
 }
 // the line under a locked round: who wins, who locked it and who starts next
 function lockNote(r){
-  const who=nmH(r.tie?r.locker:r.starter);
-  if(r.tie) return G.useSixSix?t('ln_tie66'):t('ln_tie',{n:who});
+  const p=r.tie?r.locker:r.starter, who=nmH(p), you=p===me;
+  if(r.tie) return t('ln_tie',{n:who,you});
   const my=TEAM(Math.max(me,0)), sc=r.w===my?t('ln_other_gets',{n:r.awarded}):t('ln_you_get',{n:r.awarded});
   if(r.over) return t('ln_over',{sc,won:r.w===my,s:G.scores[r.l]});
-  return t('ln_next',{sc,n:who});
+  return t('ln_next',{sc,n:who,you});
 }
 function renderOverlay(){
   const m=$('modal');
