@@ -20,7 +20,7 @@ function startRound(){
     const six=[Math.random()<.5?0:2, Math.random()<.5?1:3]; let k=0;
     G.hands=[0,1,2,3].map(p=>{ const n=six.includes(p)?6:7, h=rest.slice(k,k+n); k+=n; return sortHand(h); });
   } else { shuffle(set); G.hands=[0,1,2,3].map(p=>sortHand(set.slice(p*7,p*7+7))); }
-  Object.assign(G,{line:[],L:null,R:null,anchor:0,passes:0,lastIdx:null,flags:['','','',''],result:null,recv:null,giver:null,receiver:null});
+  Object.assign(G,{line:[],L:null,R:null,anchor:0,passes:0,lastIdx:null,lastPlayer:null,flags:['','','',''],result:null,recv:null,giver:null,receiver:null});
   if(M){ G.line=[[M.open[0],M.open[1]]]; G.L=M.open[0]; G.R=M.open[1]; G.anchor=0; G.lastIdx=0; G.useSixSix=false; }
   if(isTeam()) for(let p=0;p<4;p++) for(let n=0;n<=6;n++){
     const c=G.hands[p].filter(t=>has(t,n)).length;
@@ -47,8 +47,10 @@ function doPlay(p,i,side,slam){
   G.passes=0; G.flags[p]=''; if(G.recv&&G.recv.seat===p) G.recv=null;
   addLog('played',{p,t:t[0]+'/'+t[1]});
   if(!G.hands[p].length){ endRound({type:'domino',winner:p}); return; }
-  // Deadlock: both ends show the same number and all seven tiles with it are down: nobody can ever play.
-  if(G.L===G.R&&G.line.filter(x=>has(x,G.L)).length>=7){ addLog('seven',{n:G.L}); endRound({type:'locked'}); return; }
+  // Dead line: nobody holds a tile that fits either end, so nobody can ever play again and the round is locked at once.
+  // With all 28 tiles in play that is exactly "both ends show the same number and all seven of it are down".
+  // In a marathon round one tile stays face down, so the line can also die with fewer showing.
+  if([0,1,2,3].every(q=>!legal(q).length)){ addLog(G.L===G.R&&G.line.filter(x=>has(x,G.L)).length>=7?'seven':'dead',{n:G.L}); endRound({type:'locked'}); return; }
   G.turn=(p+1)%4; commit();
 }
 function handlePass(p){
@@ -74,11 +76,13 @@ function endRound(info){
   if(!G.history) G.history=[];
   let w,winner,starter;
   if(info.type==='locked'){
-    // whoever locked the round (played the last tile) starts the next one, whichever team wins
+    // Whoever locked the round (played the last tile) plays first in the next one: always, whichever team wins,
+    // and after a draw too (even in round 1, so the replay is not opened with the 6/6 again).
     const locker=G.lastPlayer!=null?G.lastPlayer:G.starter;
     if(T[0]===T[1]){
+      // a draw: nobody scores and the round is replayed
       G.phase='roundEnd'; G.result={type:'locked',tie:true,T,locker};
-      if(!G.useSixSix) G.starter=locker;
+      G.starter=locker; G.useSixSix=false;
       G.replay=true; G.history.push({r:G.round,tie:true,T}); addLog('tie',{n:T[0]});
       commit(); return;
     }
