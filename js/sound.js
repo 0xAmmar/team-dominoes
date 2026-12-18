@@ -19,15 +19,30 @@ function tone(c,t,out,{f=200,f2=null,g=.5,d=.1,type='sine',a=.002}={}){
   v.gain.setValueAtTime(.0001,t); v.gain.exponentialRampToValueAtTime(g,t+a); v.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(v); v.connect(out); o.start(t); o.stop(t+d+.02);
 }
+// ceramic against ceramic: a hard click and a few ringing notes that die in a few hundredths of a second
+function clack(c,t,out,{modes,d,g=.5,det=0}){
+  tick(c,t,out,{f:5200,q:.5,g:g*1.2,d:.006,off:det});
+  modes.forEach((f,i)=>tone(c,t,out,{f:f*(1+det*.06),g:g/(1+i*.55),d:d/(1+i*.35),a:.0006}));
+}
+// three tiles that sound a little different (bright, deep, and one that tips flat with a double tap); one is picked at random each time
+const CLACKS=[{modes:[2200,3600,5300,7100],d:.03},{modes:[1400,2500,3900,5600],d:.045},{modes:[1800,2950,4400,6300],d:.035,dbl:true}];
+function tileHit(c,t,out,g,det){ const v=CLACKS[Math.floor(Math.random()*CLACKS.length)]; det=det===undefined?Math.random()*.5:det;
+  clack(c,t,out,{...v,g,det}); if(v.dbl) clack(c,t+.011,out,{...v,g:g*.55,det:det+.3}); }
+// what the table adds under the tile. Each board skin names its material (js/skins.js); felt is a soft, muffled pat.
+const TABLE={
+  felt(c,t,out,g){ const s=c.createBufferSource(), lp=c.createBiquadFilter(), a=c.createGain(); s.buffer=noiseBuf(c); lp.type='lowpass'; lp.frequency.value=420; lp.Q.value=.4;
+    a.gain.setValueAtTime(g*1.6,t); a.gain.exponentialRampToValueAtTime(.0001,t+.07); s.connect(lp); lp.connect(a); a.connect(out); s.start(t,.2,.09); tone(c,t,out,{f:105,f2:58,g:g*.7,d:.08}); },
+};
+const tableHit=(c,t,out,g)=>(TABLE[typeof BOARD_MATERIAL!=='undefined'&&BOARD_MATERIAL[SKIN.board]]||TABLE.felt)(c,t,out,g);
 const SFX={
-  // a tile laid on the table
-  place(c,t,o){ tick(c,t,o,{f:2600,g:1.3,d:.035}); tone(c,t,o,{f:190,f2:95,g:.75,d:.07}); },
-  // a tile slammed down: heavier, with a small bounce
-  slam(c,t,o){ tick(c,t,o,{f:1700,q:.8,g:1.8,d:.06}); tone(c,t,o,{f:130,f2:48,g:1.1,d:.16}); tick(c,t+.085,o,{f:3000,g:.6,d:.025,off:.3}); tone(c,t+.085,o,{f:170,f2:100,g:.3,d:.05}); },
+  // a tile laid on the table, touching the tile next to it
+  place(c,t,o){ tileHit(c,t,o,.5); tableHit(c,t,o,.3); },
+  // a tile slammed down: harder, the table takes the blow, and the tile rattles twice as it settles
+  slam(c,t,o){ tileHit(c,t,o,.9); tableHit(c,t,o,.95); tileHit(c,t+.07,o,.3); tileHit(c,t+.115,o,.14); },
   // two knocks on the table: can't play
   knock(c,t,o){ for(const [dt,g] of [[0,.6],[.17,.48]]){ tone(c,t+dt,o,{f:230,f2:120,g,d:.09}); tick(c,t+dt,o,{f:900,q:2,g:g*.5,d:.03,off:dt}); } },
-  // tiles being mixed and dealt
-  shuffle(c,t,o){ let s=7; for(let i=0;i<16;i++){ s=(s*16807)%2147483647; const r=s/2147483647, dt=i*.045+r*.03; tick(c,t+dt,o,{f:1500+r*2600,q:1.5,g:.45+r*.45,d:.03,off:r*.8}); if(i%3===0) tone(c,t+dt,o,{f:210+r*80,f2:120,g:.22,d:.05}); } },
+  // tiles being mixed on the table: many small clacks over a soft rustle
+  shuffle(c,t,o){ for(let i=0;i<18;i++){ const r=Math.random(); tileHit(c,t+i*.042+r*.03,o,.07+r*.12); if(i%4===0) tableHit(c,t+i*.042,o,.07); } },
   // a tile pushed across the table to another player
   slide(c,t,o){ const s=c.createBufferSource(), bp=c.createBiquadFilter(), a=c.createGain(); s.buffer=noiseBuf(c); bp.type='bandpass'; bp.Q.value=1.4;
     bp.frequency.setValueAtTime(500,t); bp.frequency.exponentialRampToValueAtTime(2200,t+.22); a.gain.setValueAtTime(.0001,t); a.gain.exponentialRampToValueAtTime(.8,t+.08); a.gain.exponentialRampToValueAtTime(.0001,t+.26);
