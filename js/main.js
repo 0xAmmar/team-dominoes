@@ -1,12 +1,13 @@
 /* ================= boot ================= */
 $('rulesBtn').onclick=()=>openMenu('rules');
+$('skinBtn').onclick=()=>openMenu('skins');
 $('modeBtn').onclick=()=>{ if(G||NET) openMenu('ingame'); else showHome('main'); };
 $('speedBtn').onclick=()=>setSpeed((speedIx+1)%SPEEDS.length);
 $('histBtn').onclick=()=>{ if(G) openMenu('history'); };
 $('moreBtn').onclick=e=>{ e.stopPropagation(); $('more').classList.toggle('show'); };
 document.addEventListener('click',e=>{ if(e.target.id!=='speedBtn'&&!e.target.closest('#moreBtn')) $('more').classList.remove('show'); });
 window.addEventListener('resize',()=>{ if(G) render(); });
-initLang(); loadSettings();
+initLang(); loadSettings(); initSkins();
 document.querySelectorAll('header .score').forEach(el=>{ el.setAttribute('role','button'); el.setAttribute('aria-label','Score history'); el.onclick=()=>{ if(G) openMenu('history'); }; });
 addDeco($('home')); addDeco($('menu'));
 /* The phone's back gesture / button steps back inside the game instead of leaving the site:

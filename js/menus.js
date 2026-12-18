@@ -107,8 +107,10 @@ function renderMenu(){
   } else if(menuView==='rules'){
     const k=G&&G.mara?'marathon':isTeam()?'team':'normal';
     h=`<div class="rtop"><h2>${t(k==='marathon'?'marathon':k==='team'?'rules_team_t':'rules_normal_t')}</h2><button class="xbtn" data-a="close">${t('close')}</button></div><div class="rules">${rulesHTML(k)}</div>`+(k==='marathon'?`<div class="rules">${rulesHTML(isTeam()?'team':'normal')}</div>`:'')+`<div class="col"><button class="btn alt" data-a="close">${t('close')}</button></div>`;
+  } else if(menuView==='skins'){
+    h=`<div class="rtop"><h2>${t('skins')}</h2><button class="xbtn" data-a="close">${t('close')}</button></div>${skinsHTML()}`;
   }
-  c.innerHTML=h;
+  c.innerHTML=h; bindSkins(c);
   c.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>menuAction(b.dataset.a));
   c.querySelectorAll('[data-sit]').forEach(b=>b.onclick=()=>sit(+b.dataset.sit));
 }
