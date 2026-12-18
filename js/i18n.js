@@ -22,6 +22,7 @@ en:{
   new_table:'New table', which_rules:'Which rules will you play?', invited:'You’re invited!', table:'Table', join_table:'Join table {c}', not_now:'Not now',
   name_hint:'Shown to the other players', save:'Save', done:'Done', cpu_speed:'Computer players’ speed', language:'Language',
   err_name:'Enter your name first.', err_code:'Enter the 4-letter table code.',
+  sound:'Sound: {s}', sound_lab:'Sound', snd_on:'On', snd_off:'Off',
   skins:'Skins', sk_tiles:'Tiles', sk_board:'Board', sk_classic:'Classic', sk_onyx:'Onyx', sk_felt:'Green felt', sk_royal:'Royal blue',
   // menus
   menu:'Menu', at_table:'You’re at table {c}', back_game:'Back to game', resume:'Resume', restart_game:'Restart this game', quit_home:'Quit to home',
@@ -102,6 +103,7 @@ ar:{
   new_table:'طاولة جديدة', which_rules:'شنو القوانين اللي بتلعبونها؟', invited:'إنت معزوم!', table:'طاولة', join_table:'ادخل طاولة {c}', not_now:'مو الحين',
   name_hint:'يطلع لباقي اللاعبين', save:'حفظ', done:'تم', cpu_speed:'سرعة لاعبين الكمبيوتر', language:'اللغة',
   err_name:'اكتب اسمك أول.', err_code:'اكتب رمز الطاولة (4 حروف).',
+  sound:'الصوت: {s}', sound_lab:'الصوت', snd_on:'شغّال', snd_off:'مطفي',
   skins:'الأشكال', sk_tiles:'الحبات', sk_board:'الطاولة', sk_classic:'كلاسيك', sk_onyx:'أسود', sk_felt:'أخضر', sk_royal:'أزرق ملكي',
   menu:'القائمة', at_table:'إنت في طاولة {c}', back_game:'ارجع للعبة', resume:'كمّل', restart_game:'عيد اللعبة من جديد', quit_home:'اطلع للرئيسية',
   joining:'قاعد تدخل {c}…', looking:'ندوّر على الطاولة.', cancel:'إلغاء', copy_link:'انسخ رابط الدعوة', link_copied:'انسخ الرابط ✓', copy_failed:'ما انسخ، جرّب مرة ثانية',

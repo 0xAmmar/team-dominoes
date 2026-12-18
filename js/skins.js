@@ -4,6 +4,7 @@
    The choice is kept on this device and never sent to the other players, so everyone sees their own.
    To add a skin: add its block of variables to the CSS, its name here, and its label (sk_…) to js/i18n.js. */
 const SKINS={tiles:['classic','onyx'], board:['felt','royal']};
+const BOARD_MATERIAL={felt:'felt', royal:'felt'};   // what the table is made of: decides how a tile sounds when it lands (js/sound.js)
 const SKIN_KEYS={tiles:'domTiles', board:'domBoard'};
 const SKIN={tiles:'classic', board:'felt'};
 function applySkin(kind,k){
