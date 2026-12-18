@@ -99,8 +99,8 @@ function swapLang(l){
   const apply=()=>{ setLang(l); renderHome(); render(); if(keep!==null&&$('hName')) $('hName').value=keep; };
   const brand=document.querySelector('#homeCard .brand'), c=$('homeCard');
   const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(!brand||still||!brand.animate){ apply(); return; }
-  swapping=true;
+  if(!brand||still||!brand.animate){ apply(); sfx('tap'); return; }
+  swapping=true; sfx('lift');
   const rest=[...c.children].filter(e=>e!==brand&&!e.classList.contains('lang'));
   rest.forEach(e=>e.animate([{opacity:1},{opacity:0,transform:'translateY(6px)'}],{duration:180,fill:'forwards'}));
   const up=brand.animate([{transform:'none'},{transform:'translateY(-34px) scale(1.08) rotate(4deg)',offset:.45},{transform:'translateY(-150px) scale(1.25) rotate(10deg)',opacity:0}],{duration:240,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});
@@ -126,7 +126,7 @@ function swapLang(l){
   };
 }
 function brandDust(r){
-  const base=r.bottom-8, home=$('home');
+  const base=r.bottom-8, home=$('home'); sfx('bigslam');
   home.animate([{transform:'none'},{transform:'translate(-5px,4px)'},{transform:'translate(5px,-3px)'},{transform:'translate(-3px,2px)'},{transform:'translate(2px,-1px)'},{transform:'none'}],{duration:420});
   if(navigator.vibrate) try{ navigator.vibrate([0,40]); }catch(e){}
   const puff=(x,y,s,dx,dy,dur,cls)=>{
