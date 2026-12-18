@@ -360,7 +360,7 @@ function renderHeader(){
   $('rnd').textContent=G?t('round',{n:G.round}):t('dominoes');
   if(G&&G.mara) $('modeLab').innerHTML=`${t('mara_mode',{m:t(isTeam()?'mode_team':'mode_normal')})}<br>${t('limit',{n:G.mara.limit})}`; else $('modeLab').textContent=t(isTeam()?'mode_team':'mode_normal_long')+(NET?t('table_suffix',{c:NET.code}):'');
   $('modeBtn').textContent=NET?t('leave_table'):t('restart_quit');
-  $('histBtn').textContent=t('hist_btn'); $('rulesBtn').textContent=t('rules_btn'); $('speedBtn').textContent=t('speed',{s:t('sp_'+SPEEDS[speedIx][0])});
+  $('histBtn').textContent=t('hist_btn'); $('rulesBtn').textContent=t('rules_btn'); $('skinBtn').textContent=t('skins'); $('speedBtn').textContent=t('speed',{s:t('sp_'+SPEEDS[speedIx][0])});
   $('labUs').textContent=t('us'); $('labThem').textContent=t('them');
   $('speedBtn').style.display=engine()?'':'none';
 }

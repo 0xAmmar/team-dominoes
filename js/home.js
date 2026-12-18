@@ -1,5 +1,5 @@
 /* ================= home screen ================= */
-// Full-screen start page: play with friends, play vs computer, how to play, settings.
+// Full-screen start page: play with friends, play vs computer, how to play, skins, settings.
 // Also handles invite links (?t=ABCD) and sharing a table link.
 let homeView='main', inviteCode=null, rulesTab='team';
 
@@ -12,7 +12,7 @@ function showHome(v){
 const DECO_TILES=[[6,6,8,9,-18,64],[2,5,78,6,22,58],[1,4,-6,62,35,52],[5,5,84,70,-12,60],[0,3,12,88,10,46],[4,6,70,40,-30,44]];
 function addDeco(host){
   if(!host||host.querySelector('.deco')) return;
-  const d=document.createElement('div'); d.className='deco'; d.setAttribute('aria-hidden','true');
+  const d=document.createElement('div'); d.className='deco'; d.setAttribute('aria-hidden','true'); d.setAttribute('data-tiles','classic');   // part of the background, so not re-skinned
   d.innerHTML=DECO_TILES.map(([a,b,x,y,r,u])=>tileSVG(a,b,true,u).replace('<svg ',`<svg style="left:${x}%;top:${y}%;transform:rotate(${r}deg)" `)).join('');
   host.prepend(d);
 }
@@ -156,7 +156,7 @@ function renderHome(){
         <button class="hbtn" data-h="computer"><span class="ic">${ICONS.bot}</span><b>${t('play_cpu')}</b></button>
         <button class="hbtn" data-h="marathon"><span class="ic">${ICONS.marathon}</span><b>${t('marathon')}</b></button>
       </div>
-      <div class="hrow"><button class="hlink" data-h="rules">${t('how')}</button><button class="hlink" data-h="settings">${t('settings')}</button></div>`;
+      <div class="hrow"><button class="hlink" data-h="rules">${t('how')}</button><button class="hlink" data-h="skins">${t('skins')}</button><button class="hlink" data-h="settings">${t('settings')}</button></div>`;
   } else if(homeView==='computer'){
     h=`${back}<h2>${t('play_cpu')}</h2><p class="sub muted">${t('choose_rules')}</p>${ruleBtns('local')}`;
   } else if(homeView==='friends'){
@@ -190,12 +190,15 @@ function renderHome(){
       <label class="hlab">${t('cpu_speed')}</label>
       <div class="seg">${SPEEDS.map((s,i)=>`<button class="${i===speedIx?'on':''}" data-speed="${i}">${t('sp_'+s[0])}</button>`).join('')}</div>
       <div class="hcol"><button class="btn" data-h="save-settings">${t('done')}</button></div><p class="err" id="hErr"></p>`;
+  } else if(homeView==='skins'){
+    h=`${back}<h2>${t('skins')}</h2>${skinsHTML()}`;
   } else if(homeView==='rules'){
     h=`<div class="rhead">${back}<div class="seg tabs"><button class="${rulesTab==='team'?'on':''}" data-h="rules-team">${t('mode_team')}</button><button class="${rulesTab==='normal'?'on':''}" data-h="rules-normal">${t('mode_normal')}</button><button class="${rulesTab==='marathon'?'on':''}" data-h="rules-marathon">${t('marathon')}</button></div></div>
       <div class="rules">${rulesHTML(rulesTab)}</div>`;
   }
-  c.innerHTML=h; c.scrollTop=0; c.classList.toggle('anchored',homeView==='main'); c.classList.toggle('top',homeView==='rules'); $('home').scrollTop=0;
+  c.innerHTML=h; c.scrollTop=0; c.classList.toggle('anchored',homeView==='main'); c.classList.toggle('top',homeView==='rules'); c.classList.toggle('safe',homeView==='skins'); $('home').scrollTop=0;
   c.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>homeAction(b.dataset.h));
+  bindSkins(c);
   c.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ if(b.dataset.lang!==LANG) swapLang(b.dataset.lang); });
   c.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{ c.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('on',x===b)); setSpeed(+b.dataset.speed); });
   const nf=$('hName'); if(nf&&homeView==='settings') nf.addEventListener('change',()=>{ if(nf.value.trim()) lsSet('domName',cleanName(nf.value)); });
@@ -209,7 +212,7 @@ function takeName(){
   const n=cleanName(raw); lsSet('domName',n); return n;
 }
 function homeAction(a){
-  if(['main','friends','computer','rules','settings','name','marathon'].includes(a)){ homeView=a; renderHome(); return; }
+  if(['main','friends','computer','rules','settings','name','marathon','skins'].includes(a)){ homeView=a; renderHome(); return; }
   if(a==='mara-team'||a==='mara-normal'){ hideHome(); startMarathon(a.slice(5)); return; }
   if(a==='rules-team'||a==='rules-normal'||a==='rules-marathon'){ rulesTab=a.slice(6); renderHome(); return; }
   if(a==='local-team'||a==='local-normal'){ hideHome(); menuAction(a.slice(6)); return; }
