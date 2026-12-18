@@ -39,6 +39,17 @@ const SFX={
   place(c,t,o){ tileHit(c,t,o,.5); tableHit(c,t,o,.3); },
   // a tile slammed down: harder, the table takes the blow, and the tile rattles twice as it settles
   slam(c,t,o){ tileHit(c,t,o,.9); tableHit(c,t,o,.95); tileHit(c,t+.07,o,.3); tileHit(c,t+.115,o,.14); },
+  // a button pressed: one light tap
+  tap(c,t,o){ tick(c,t,o,{f:3400,q:1.1,g:1.1,d:.012}); tone(c,t,o,{f:1500,g:.2,d:.025,a:.0006}); tone(c,t,o,{f:240,f2:150,g:.25,d:.03}); },
+  // the title tile lifted off the table: a short rush of air going up
+  lift(c,t,o){ const s=c.createBufferSource(), bp=c.createBiquadFilter(), a=c.createGain(); s.buffer=noiseBuf(c); bp.type='bandpass'; bp.Q.value=1;
+    bp.frequency.setValueAtTime(350,t); bp.frequency.exponentialRampToValueAtTime(2600,t+.22); a.gain.setValueAtTime(.0001,t); a.gain.exponentialRampToValueAtTime(.65,t+.12); a.gain.exponentialRampToValueAtTime(.0001,t+.26);
+    s.connect(bp); bp.connect(a); a.connect(o); s.start(t,.3,.3); },
+  // the title tile slammed back down: a big heavy tile, the table booms and the dust hisses out
+  bigslam(c,t,o){ clack(c,t,o,{modes:[900,1500,2300,3400],d:.07,g:.7}); tableHit(c,t,o,1.05); tone(c,t,o,{f:85,f2:38,g:.85,d:.3});
+    tileHit(c,t+.09,o,.25); tileHit(c,t+.15,o,.12);
+    const s=c.createBufferSource(), hp=c.createBiquadFilter(), a=c.createGain(); s.buffer=noiseBuf(c); hp.type='highpass'; hp.frequency.value=2500;
+    a.gain.setValueAtTime(.0001,t+.02); a.gain.exponentialRampToValueAtTime(.16,t+.08); a.gain.exponentialRampToValueAtTime(.0001,t+.55); s.connect(hp); hp.connect(a); a.connect(o); s.start(t+.02,.4,.55); },
   // two knocks on the table: can't play
   knock(c,t,o){ for(const [dt,g] of [[0,.6],[.17,.48]]){ tone(c,t+dt,o,{f:230,f2:120,g,d:.09}); tick(c,t+dt,o,{f:900,q:2,g:g*.5,d:.03,off:dt}); } },
   // tiles being mixed on the table: many small clacks over a soft rustle
@@ -67,13 +78,15 @@ function wakeAudio(){ if(!soundOn) return; const c=audioCtx(); if(c&&c.state!=='
 function sfx(name,delay){
   if(!soundOn||!SFX[name]) return;
   const c=audioCtx(); if(!c) return;
-  if(c.state!=='running'){ c.resume&&c.resume().catch(()=>{}); return; }   // not woken yet: stay silent, don't queue
-  try{ SFX[name](c,c.currentTime+.02+(delay||0),AOUT); }catch(e){}
+  const go=()=>{ try{ SFX[name](c,c.currentTime+.02+(delay||0),AOUT); }catch(e){} };
+  if(c.state==='running'){ go(); return; }
+  // not woken yet: play only if the audio wakes within a moment (the very first tap); never queue sounds up
+  const t0=Date.now(); if(c.resume) c.resume().then(()=>{ if(Date.now()-t0<300) go(); }).catch(()=>{});
 }
 function setSound(on){
   soundOn=!!on; lsSet('domSound',soundOn?'on':'off');
   const b=$('soundBtn'); if(b) b.textContent=t('sound',{s:t(soundOn?'snd_on':'snd_off')});
-  if(soundOn){ wakeAudio(); sfx('place'); }
+  if(soundOn){ wakeAudio(); sfx('tap'); }
 }
 /* What changed since the last look at the game decides the sound. The first look at a game is silent
    if the round is already under way (joining a table late). */
@@ -96,4 +109,7 @@ function sfxCheck(){
     else if(r.over) sfx(won?'gamewin':'lose',.45); else if(!r.tie) sfx(won?'win':'lose',.45);
   } else if(cur.turn===me&&p.turn!==me) sfx('turn',wait);
 }
+// every button gives a light tap, except the ones that bring their own sound (tiles, Play / Give, the language switch)
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button'); if(!b||b.disabled) return;
+  if(b.closest('#hand,#actions')||b.dataset.lang!==undefined||b.id==='soundBtn'||b.dataset.sound!==undefined) return; sfx('tap'); },true);
 if(typeof module!=='undefined') module.exports={SFX};
