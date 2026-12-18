@@ -304,7 +304,7 @@ header .score{cursor:pointer}
 
 /* ---- audit fixes ---- */
 .seat .nm{font-size:12.5px}
-#more{min-width:200px}
+#more{min-width:200px;max-height:calc(100dvh - 54px);overflow:auto}   /* the menu scrolls on a screen too short for it (a phone on its side) */
 #more .iconbtn{min-height:40px;font-size:14px}
 .hwrap.top{justify-content:flex-start}
 .rhead{position:sticky;top:0;z-index:3;margin:calc(-24px - env(safe-area-inset-top)) -20px 0;padding:calc(12px + env(safe-area-inset-top)) 20px 12px;background:var(--bar);display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 14px rgba(0,0,0,.25)}
@@ -368,7 +368,7 @@ html[lang=ar] .seat .nm{letter-spacing:0}
 .mpick .btn[disabled]{opacity:.4;cursor:default}
 
 /* ---- skin picker: each choice is a piece of the table ---- */
-/* in the middle of the screen while it fits; on a screen too short for it, it starts at the top and scrolls, so Back stays in reach */
+/* Skins and Settings: in the middle of the screen while they fit; on a screen too short, they start at the top and scroll, so Back stays in reach */
 .hwrap.safe{align-self:flex-start}
 .skins{display:flex;flex-direction:column;gap:10px}
 .sklab,.card .sklab{margin:6px 0 -2px;font-size:13px;font-weight:400;color:var(--muted)}

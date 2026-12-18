@@ -34,6 +34,7 @@ Project structure
   js/snake.js             ordinary rounds: where each tile goes on the table (one frame per round, so tiles never move once placed)
   js/skins.js             skins: the tile colours and boards a player can pick (their colours are in css/style.css), and the picker
   js/effects.js           comic pop-ups (NO MOVE!, ROUND OVER!)
+  js/sound.js             sound effects, made with Web Audio (no sound files), and when each one plays
   js/render.js            drawing the table, hands, board (incl. the marathon view and map) and round-end screen
   js/online.js            online tables: host/guest logic, seats, reconnects
   js/transport.js         PeerJS connection layer (incl. TURN relay settings)

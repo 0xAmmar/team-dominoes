@@ -257,6 +257,7 @@ function startDrag(e,bt,i){
   };
 }
 function render(){
+  sfxCheck();
   if(!G){ $('board').innerHTML=''; $('hand').innerHTML=''; ['s1','s2','s3'].forEach(i=>$(i).innerHTML=''); $('status').textContent=''; $('actions').innerHTML=''; $('log').textContent=''; renderHeader(); return; }
   const spectator=me<0; if(spectator) me=0;
   renderHeader();
@@ -360,7 +361,7 @@ function renderHeader(){
   $('rnd').textContent=G?t('round',{n:G.round}):t('dominoes');
   if(G&&G.mara) $('modeLab').innerHTML=`${t('mara_mode',{m:t(isTeam()?'mode_team':'mode_normal')})}<br>${t('limit',{n:G.mara.limit})}`; else $('modeLab').textContent=t(isTeam()?'mode_team':'mode_normal_long')+(NET?t('table_suffix',{c:NET.code}):'');
   $('modeBtn').textContent=NET?t('leave_table'):t('restart_quit');
-  $('histBtn').textContent=t('hist_btn'); $('rulesBtn').textContent=t('rules_btn'); $('skinBtn').textContent=t('skins'); $('speedBtn').textContent=t('speed',{s:t('sp_'+SPEEDS[speedIx][0])});
+  $('histBtn').textContent=t('hist_btn'); $('rulesBtn').textContent=t('rules_btn'); $('skinBtn').textContent=t('skins'); $('speedBtn').textContent=t('speed',{s:t('sp_'+SPEEDS[speedIx][0])}); $('soundBtn').textContent=t('sound',{s:t(soundOn?'snd_on':'snd_off')});
   $('labUs').textContent=t('us'); $('labThem').textContent=t('them');
   $('speedBtn').style.display=engine()?'':'none';
 }

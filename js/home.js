@@ -189,6 +189,8 @@ function renderHome(){
     h=`${back}<h2>${t('settings')}</h2><label class="hlab">${t('language')}</label>${langSwitch()}${nameField(t('your_name'))}
       <label class="hlab">${t('cpu_speed')}</label>
       <div class="seg">${SPEEDS.map((s,i)=>`<button class="${i===speedIx?'on':''}" data-speed="${i}">${t('sp_'+s[0])}</button>`).join('')}</div>
+      <label class="hlab">${t('sound_lab')}</label>
+      <div class="seg">${[1,0].map(v=>`<button class="${!!v===soundOn?'on':''}" data-sound="${v}">${t(v?'snd_on':'snd_off')}</button>`).join('')}</div>
       <div class="hcol"><button class="btn" data-h="save-settings">${t('done')}</button></div><p class="err" id="hErr"></p>`;
   } else if(homeView==='skins'){
     h=`${back}<h2>${t('skins')}</h2>${skinsHTML()}`;
@@ -196,11 +198,12 @@ function renderHome(){
     h=`<div class="rhead">${back}<div class="seg tabs"><button class="${rulesTab==='team'?'on':''}" data-h="rules-team">${t('mode_team')}</button><button class="${rulesTab==='normal'?'on':''}" data-h="rules-normal">${t('mode_normal')}</button><button class="${rulesTab==='marathon'?'on':''}" data-h="rules-marathon">${t('marathon')}</button></div></div>
       <div class="rules">${rulesHTML(rulesTab)}</div>`;
   }
-  c.innerHTML=h; c.scrollTop=0; c.classList.toggle('anchored',homeView==='main'); c.classList.toggle('top',homeView==='rules'); c.classList.toggle('safe',homeView==='skins'); $('home').scrollTop=0;
+  c.innerHTML=h; c.scrollTop=0; c.classList.toggle('anchored',homeView==='main'); c.classList.toggle('top',homeView==='rules'); c.classList.toggle('safe',homeView==='skins'||homeView==='settings'); $('home').scrollTop=0;
   c.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>homeAction(b.dataset.h));
   bindSkins(c);
   c.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ if(b.dataset.lang!==LANG) swapLang(b.dataset.lang); });
   c.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{ c.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('on',x===b)); setSpeed(+b.dataset.speed); });
+  c.querySelectorAll('[data-sound]').forEach(b=>b.onclick=()=>{ c.querySelectorAll('[data-sound]').forEach(x=>x.classList.toggle('on',x===b)); setSound(b.dataset.sound==='1'); });
   const nf=$('hName'); if(nf&&homeView==='settings') nf.addEventListener('change',()=>{ if(nf.value.trim()) lsSet('domName',cleanName(nf.value)); });
   syncBack();
   const code=$('hCode'); if(code) code.addEventListener('keydown',e=>{ if(e.key==='Enter') homeAction('join'); });
